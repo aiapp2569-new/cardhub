@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Card Wallet - สมุดนามบัตรดิจิทัล</title>
+  <!-- ไลบรารีสำหรับสแกน QR Code ผ่านกล้องเว็บเบราว์เซอร์ -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
       --primary: #2563eb;
@@ -16,7 +18,7 @@
       --radius: 14px;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
 
     header {
       background: var(--primary);
@@ -44,8 +46,41 @@
       font-size: 0.95rem;
       margin-bottom: 14px;
       outline: none;
+      background: #fff;
     }
     .search-box:focus { border-color: var(--primary); }
+
+    /* Quick Import Bar */
+    .quick-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .btn-tool {
+      background: #fff;
+      border: 1px dashed var(--primary);
+      color: var(--primary-dark);
+      padding: 11px 10px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-tool:active { background: #eff6ff; }
+    #qr-reader {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      background: #000;
+      display: none;
+    }
 
     /* Card Item */
     .card-item {
@@ -60,6 +95,15 @@
     .card-name { font-size: 1.1rem; font-weight: 700; margin: 0 0 2px; }
     .card-role { font-size: 0.88rem; color: var(--muted); margin: 0; }
     .card-company { font-size: 0.92rem; font-weight: 600; color: var(--primary); margin: 4px 0 0; }
+    .source-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #475569;
+      margin-top: 6px;
+    }
 
     .logo-img {
       width: 48px; height: 48px;
@@ -96,6 +140,8 @@
       text-decoration: none;
       background: #f1f5f9;
       color: var(--text);
+      border: none;
+      cursor: pointer;
     }
     .btn-action.call { background: #dcfce7; color: #166534; }
     .btn-action.mail { background: #e0f2fe; color: #075985; }
@@ -111,7 +157,7 @@
     label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
     input, select, textarea {
       width: 100%; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 0.95rem; outline: none;
+      border-radius: 8px; font-size: 0.95rem; outline: none; background: #fff;
     }
     input:focus, textarea:focus { border-color: var(--primary); }
     .btn-primary {
@@ -143,35 +189,74 @@
       background: #fff; color: var(--primary-dark); border: none;
       border-radius: 10px; font-weight: 600; font-size: 0.95rem; cursor: pointer; text-decoration: none;
     }
+    .btn-outline-white {
+      display: block; width: 100%; padding: 10px; margin-top: 8px;
+      background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 10px; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+    }
 
     /* Bottom Nav */
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0;
       background: #fff; border-top: 1px solid var(--border);
-      display: flex; justify-content: space-around; padding: 8px 0;
+      display: flex; justify-content: space-around; padding: 10px 0;
       z-index: 10;
     }
     .nav-btn {
-      background: none; border: none; font-size: 0.8rem; color: var(--muted);
+      background: none; border: none; font-size: 0.85rem; color: var(--muted);
       display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
     }
-    .nav-btn.active { color: var(--primary); font-weight: 600; }
+    .nav-btn.active { color: var(--primary); font-weight: 700; }
     .status-msg { text-align: center; color: var(--muted); padding: 24px 0; font-size: 0.9rem; }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
 
   <header>My Card Wallet</header>
+  <div id="toast" class="toast"></div>
 
   <div class="container">
     <!-- แท็บ 1: สมุดนามบัตร -->
     <div id="tab-list" class="tab-content active">
-      <input type="text" id="searchInput" class="search-box" placeholder="ค้นหาชื่อ, บริษัท, ตำแหน่ง, แท็ก..." oninput="renderCards()" />
+      <input type="text" id="searchInput" class="search-box" placeholder="ค้นหาชื่อ, บริษัท, ตำแหน่ง, เบอร์, แท็ก..." oninput="renderCards()" />
       <div id="cardsContainer"><div class="status-msg">กำลังโหลดข้อมูล...</div></div>
     </div>
 
-    <!-- แท็บ 2: เพิ่มนามบัตรใหม่ -->
+    <!-- แท็บ 2: เพิ่มนามบัตรใหม่ (พร้อมสแกน QR และนำเข้า .vcf) -->
     <div id="tab-add" class="tab-content">
+      <div class="quick-bar">
+        <button type="button" class="btn-tool" id="scanQrBtn" onclick="toggleQrScanner()">
+          📷 สแกน QR Code
+        </button>
+        <label class="btn-tool" style="margin:0;">
+          📥 นำเข้าไฟล์ .vcf
+          <input type="file" accept=".vcf,text/vcard" style="display:none;" onchange="handleVCardFile(event)" />
+        </label>
+      </div>
+
+      <!-- พื้นที่กล้องสแกน QR -->
+      <div id="qr-reader"></div>
+
       <div class="form-card">
         <form id="addCardForm" onsubmit="submitCard(event)">
           <div class="form-group">
@@ -195,7 +280,7 @@
             <input type="email" name="Email" placeholder="เช่น name@company.com" />
           </div>
           <div class="form-group">
-            <label>ลิงก์โลโก้บริษัท (Logo URL - Google Drive หรือ GitHub)</label>
+            <label>ลิงก์โลโก้บริษัท (Logo URL)</label>
             <input type="url" name="LogoURL" placeholder="https://..." />
           </div>
           <div class="form-group">
@@ -204,6 +289,7 @@
               <option value="Paper">นามบัตรกระดาษ</option>
               <option value="QR">QR Code</option>
               <option value="NFC">NFC</option>
+              <option value="vCard">ไฟล์ vCard / NameDrop</option>
               <option value="Link">ลิงก์ / โซเชียล</option>
               <option value="Manual">พิมพ์เพิ่มเอง</option>
             </select>
@@ -244,6 +330,8 @@
 
     let allCards = [];
     let myProfile = null;
+    let html5QrCode = null;
+    let isScanning = false;
 
     function cleanPhone(raw) {
       return String(raw || '').replace(/[^\d+]/g, '');
@@ -255,13 +343,122 @@
       }[m]));
     }
 
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
     function switchTab(tabName, btn) {
+      // ปิดกล้องสแกนเมื่อเปลี่ยนแท็บ
+      if (isScanning) stopQrScanner();
+
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
       document.getElementById('tab-' + tabName).classList.add('active');
       btn.classList.add('active');
     }
 
+    // --- ฟังก์ชันแปลงข้อมูล vCard (.vcf) แล้วกรอกลงฟอร์มอัตโนมัติ ---
+    function parseVCardAndFill(text, sourceType = 'vCard') {
+      const form = document.getElementById('addCardForm');
+      const getField = (regex) => {
+        const match = text.match(regex);
+        return match ? match[1].trim() : '';
+      };
+
+      const fn = getField(/^FN[^:]*:(.*)$/im);
+      const org = getField(/^ORG[^:]*:(.*)$/im).replace(/;/g, ' ');
+      const title = getField(/^TITLE[^:]*:(.*)$/im);
+      const tel = getField(/^TEL[^:]*:(.*)$/im);
+      const email = getField(/^EMAIL[^:]*:(.*)$/im);
+      const url = getField(/^URL[^:]*:(.*)$/im);
+
+      if (fn) form.FullName.value = fn;
+      if (org) form.Company.value = org;
+      if (title) form.Role.value = title;
+      if (tel) form.Phone.value = cleanPhone(tel);
+      if (email) form.Email.value = email;
+      if (url) form.Links.value = url;
+      form.SourceType.value = sourceType;
+
+      showToast('ดึงข้อมูลเข้าฟอร์มเรียบร้อย กรุณาตรวจสอบก่อนบันทึก');
+    }
+
+    function handleVCardFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        parseVCardAndFill(e.target.result, 'vCard');
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // --- ฟังก์ชันสแกน QR Code ---
+    async function toggleQrScanner() {
+      if (isScanning) {
+        await stopQrScanner();
+      } else {
+        await startQrScanner();
+      }
+    }
+
+    async function startQrScanner() {
+      const readerEl = document.getElementById('qr-reader');
+      const btn = document.getElementById('scanQrBtn');
+      readerEl.style.display = 'block';
+      btn.textContent = '⏹ ปิดกล้องสแกน';
+
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode('qr-reader');
+      }
+
+      try {
+        isScanning = true;
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            stopQrScanner();
+            const form = document.getElementById('addCardForm');
+            if (/BEGIN:VCARD/i.test(decodedText)) {
+              parseVCardAndFill(decodedText, 'QR');
+            } else if (/^https?:\/\//i.test(decodedText)) {
+              form.Links.value = decodedText;
+              form.SourceType.value = 'QR';
+              showToast('สแกนลิงก์สำเร็จ! นำไปใส่ช่องลิงก์ให้แล้ว');
+            } else {
+              form.Notes.value = (form.Notes.value ? form.Notes.value + '\n' : '') + decodedText;
+              form.SourceType.value = 'QR';
+              showToast('สแกนข้อความสำเร็จ! นำไปใส่ช่องบันทึกช่วยจำแล้ว');
+            }
+          },
+          () => {}
+        );
+      } catch (err) {
+        isScanning = false;
+        readerEl.style.display = 'none';
+        btn.textContent = '📷 สแกน QR Code';
+        showToast('ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตสิทธิ์กล้อง');
+      }
+    }
+
+    async function stopQrScanner() {
+      const readerEl = document.getElementById('qr-reader');
+      const btn = document.getElementById('scanQrBtn');
+      if (html5QrCode && isScanning) {
+        try { await html5QrCode.stop(); } catch (e) {}
+      }
+      isScanning = false;
+      readerEl.style.display = 'none';
+      btn.textContent = '📷 สแกน QR Code';
+    }
+
+    // --- โหลดข้อมูลจาก Google Sheets ---
     async function loadData() {
       try {
         const res = await fetch(API_URL);
@@ -307,6 +504,7 @@
                 <h3 class="card-name">${escapeHtml(c.FullName)}</h3>
                 ${c.Role ? `<p class="card-role">${escapeHtml(c.Role)}</p>` : ''}
                 ${c.Company ? `<p class="card-company">${escapeHtml(c.Company)}</p>` : ''}
+                ${c.SourceType ? `<span class="source-badge">${escapeHtml(c.SourceType)}</span>` : ''}
               </div>
               ${logoHtml}
             </div>
@@ -357,6 +555,7 @@
           <p style="margin:0; font-size:0.85rem; opacity:0.85;">สแกนเพื่อบันทึกรายชื่อติดต่อ</p>
 
           <button class="btn-white" onclick="downloadVCard()">บันทึกรายชื่อ (.vcf)</button>
+          <button class="btn-outline-white" onclick="copyProfileInfo()">คัดลอกข้อมูลติดต่อส่งแชท</button>
         </div>
       `;
       window._currentVCard = vcardText;
@@ -371,6 +570,25 @@
       a.download = `${(myProfile.FullName || 'contact').replace(/\s+/g, '_')}.vcf`;
       a.click();
       URL.revokeObjectURL(url);
+      showToast('กำลังดาวน์โหลดไฟล์ .vcf');
+    }
+
+    async function copyProfileInfo() {
+      if (!myProfile) return;
+      const text = [
+        myProfile.FullName,
+        [myProfile.Role, myProfile.Company].filter(Boolean).join(' @ '),
+        myProfile.Phone ? `โทร: ${cleanPhone(myProfile.Phone)}` : '',
+        myProfile.Email ? `อีเมล: ${myProfile.Email}` : '',
+        myProfile.Links ? `ลิงก์: ${myProfile.Links}` : ''
+      ].filter(Boolean).join('\n');
+
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('คัดลอกข้อมูลติดต่อแล้ว!');
+      } catch (e) {
+        showToast('ไม่สามารถคัดลอกอัตโนมัติได้');
+      }
     }
 
     async function submitCard(e) {
@@ -389,12 +607,12 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        alert('บันทึกนามบัตรเรียบร้อยแล้ว!');
+        showToast('บันทึกนามบัตรเรียบร้อยแล้ว!');
         e.target.reset();
         await loadData();
         switchTab('list', document.querySelectorAll('.nav-btn')[0]);
       } catch (err) {
-        alert('เกิดข้อผิดพลาดในการบันทึก: ' + err.message);
+        showToast('เกิดข้อผิดพลาดในการบันทึก');
       } finally {
         btn.disabled = false;
         btn.textContent = 'บันทึกนามบัตร';
