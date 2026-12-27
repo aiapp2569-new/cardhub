@@ -213,7 +213,7 @@
       background: #f2fbfc;
     }
 
-    /* Quick Import Bar (2x2) */
+    /* Quick Import Bar */
     .quick-bar {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -268,6 +268,7 @@
     .card-name { font-size: 1.12rem; font-weight: 700; margin: 0 0 2px; }
     .card-role { font-size: 0.9rem; color: var(--muted); margin: 0; }
     .card-company { font-size: 0.95rem; font-weight: 700; color: var(--aqua-ink); margin: 4px 0 0; }
+    .card-address { font-size: 0.85rem; color: var(--muted); margin: 4px 0 0; line-height: 1.35; }
 
     .source-badge {
       display: inline-block;
@@ -354,7 +355,7 @@
 
     input::placeholder, textarea::placeholder {
       color: #cbd5e1;
-      opacity: 0.8;
+      opacity: 0.7;
     }
 
     input:focus, select:focus, textarea:focus {
@@ -436,19 +437,22 @@
     }
     .profile-chip {
       flex-shrink: 0;
-      padding: 8px 14px;
+      padding: 8px 16px;
       border-radius: 999px;
-      border: 1px solid var(--border);
+      border: 2px solid transparent;
       background: #fff;
-      color: var(--text);
+      color: var(--aqua-ink);
       font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
+      opacity: 0.82;
+      transition: all 0.15s ease;
     }
     .profile-chip.active {
-      background: var(--aqua);
-      color: var(--aqua-ink);
-      border-color: var(--aqua);
+      border-color: var(--aqua-ink);
+      font-weight: 700;
+      opacity: 1;
+      box-shadow: 0 3px 10px rgba(15, 58, 63, 0.16);
     }
     .profile-card {
       background: var(--aqua);
@@ -566,7 +570,7 @@
     <!-- แท็บ 2: สมุดนามบัตร -->
     <div id="tab-list" class="tab-content">
       <div class="search-row">
-        <input type="text" id="searchInput" class="search-box" placeholder="ค้นหาชื่อ, บริษัท, ตำแหน่ง, เบอร์, แท็ก..." oninput="renderCards()" />
+        <input type="text" id="searchInput" class="search-box" placeholder="ค้นหาชื่อ, บริษัท, ที่อยู่, ตำแหน่ง, เบอร์, แท็ก..." oninput="renderCards()" />
         <button type="button" class="btn-search" onclick="renderCards()">ค้นหา</button>
       </div>
       <div id="cardsContainer"><div class="status-msg">กำลังโหลดข้อมูล...</div></div>
@@ -607,6 +611,22 @@
 
       <div class="form-card">
         <form id="addCardForm" onsubmit="submitCard(event)">
+          <div class="form-group">
+            <label>ชื่อ-นามสกุล *</label>
+            <input type="text" name="FullName" required placeholder="เช่น สมชาย ใจดี" />
+          </div>
+          <div class="form-group">
+            <label>บริษัท / องค์กร</label>
+            <input type="text" name="Company" placeholder="เช่น ABC Tech Co., Ltd." />
+          </div>
+          <div class="form-group">
+            <label>ที่อยู่ (Address)</label>
+            <textarea name="Address" rows="2" placeholder="ที่อยู่บริษัทหรือที่ติดต่อ"></textarea>
+          </div>
+          <div class="form-group">
+            <label>ตำแหน่ง</label>
+            <input type="text" name="Role" placeholder="เช่น Product Manager" />
+          </div>
           <div class="form-group">
             <label>เบอร์โทรศัพท์</label>
             <input type="tel" name="Phone" placeholder="เช่น 081-234-5678" />
@@ -675,7 +695,6 @@
     let allCards = [];
     let myProfiles = [];
     let activeProfileIndex = 0;
-    let activeProfileColor = CARD_COLORS[0];
     let html5QrCode = null;
     let isScanning = false;
     let selectedPhotoBase64 = '';
@@ -695,11 +714,6 @@
       document.getElementById('cardColorInput').value = hex;
       document.querySelectorAll('#cardColorSwatches .swatch').forEach(el => el.classList.remove('active'));
       btn.classList.add('active');
-    }
-
-    function selectProfileColor(idx) {
-      activeProfileColor = CARD_COLORS[idx] || CARD_COLORS[0];
-      renderProfile();
     }
 
     function handleCardPhoto(event) {
@@ -765,6 +779,7 @@
         const form = document.getElementById('addCardForm');
         if (d.FullName) form.FullName.value = d.FullName;
         if (d.Company) form.Company.value = d.Company;
+        if (d.Address) form.Address.value = d.Address;
         if (d.Role) form.Role.value = d.Role;
         if (d.Phone) form.Phone.value = cleanPhone(d.Phone);
         if (d.Email) form.Email.value = d.Email;
@@ -832,9 +847,11 @@
       const tel = getField(/^TEL[^:]*:(.*)$/im);
       const email = getField(/^EMAIL[^:]*:(.*)$/im);
       const url = getField(/^URL[^:]*:(.*)$/im);
+      const adr = getField(/^ADR[^:]*:(.*)$/im).replace(/;+/g, ' ').trim();
 
       if (fn) form.FullName.value = fn;
       if (org) form.Company.value = org;
+      if (adr) form.Address.value = adr;
       if (title) form.Role.value = title;
       if (tel) form.Phone.value = cleanPhone(tel);
       if (email) form.Email.value = email;
@@ -883,6 +900,7 @@
         `FN:${c.FullName || ''}`,
         `ORG:${c.Company || ''}`,
         `TITLE:${c.Role || ''}`,
+        c.Address ? `ADR:;;${c.Address};;;;` : '',
         phoneClean ? `TEL;TYPE=CELL:${phoneClean}` : '',
         c.Email ? `EMAIL:${c.Email}` : '',
         c.Links ? `URL:${c.Links}` : '',
@@ -934,7 +952,7 @@
       } catch (err) {
         isScanning = false;
         readerEl.style.display = 'none';
-        btn.textContent = '📷 สแกน QR';
+        btn.textContent = '🔍 สแกน QR';
         showToast('ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตสิทธิ์กล้อง');
       }
     }
@@ -947,7 +965,7 @@
       }
       isScanning = false;
       readerEl.style.display = 'none';
-      btn.textContent = '📷 สแกน QR';
+      btn.textContent = '🔍 สแกน QR';
     }
 
     async function loadData() {
@@ -978,7 +996,7 @@
     function renderCards() {
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
       const filtered = allCards.filter(c => {
-        const hay = `${c.FullName} ${c.Company} ${c.Role} ${c.Phone} ${c.Email} ${c.Tags} ${c.Notes}`.toLowerCase();
+        const hay = `${c.FullName} ${c.Company} ${c.Address} ${c.Role} ${c.Phone} ${c.Email} ${c.Tags} ${c.Notes}`.toLowerCase();
         return hay.includes(q);
       });
 
@@ -1004,6 +1022,7 @@
                 <h3 class="card-name">${escapeHtml(c.FullName)}</h3>
                 ${c.Role ? `<p class="card-role">${escapeHtml(c.Role)}</p>` : ''}
                 ${c.Company ? `<p class="card-company">${escapeHtml(c.Company)}</p>` : ''}
+                ${c.Address ? `<p class="card-address">📍 ${escapeHtml(c.Address)}</p>` : ''}
                 ${c.SourceType ? `<span class="source-badge">${escapeHtml(c.SourceType)}</span>` : ''}
               </div>
               ${logoHtml}
@@ -1022,6 +1041,14 @@
       }).join('');
     }
 
+    function getProfileColor(p, index) {
+      if (p && p.CardColor) {
+        const match = CARD_COLORS.find(c => c.hex.toLowerCase() === String(p.CardColor).trim().toLowerCase());
+        return match || { hex: String(p.CardColor).trim(), ink: '#0f3a3f' };
+      }
+      return CARD_COLORS[index % CARD_COLORS.length] || CARD_COLORS[0];
+    }
+
     function selectProfile(index) {
       activeProfileIndex = index;
       renderProfile();
@@ -1036,16 +1063,19 @@
 
       if (activeProfileIndex >= myProfiles.length) activeProfileIndex = 0;
       const current = myProfiles[activeProfileIndex];
-      const profileColor = current.CardColor
-        ? { hex: current.CardColor, ink: '#0f3a3f' }
-        : (CARD_COLORS[activeProfileIndex % CARD_COLORS.length] || CARD_COLORS[0]);
+      const profileColor = getProfileColor(current, activeProfileIndex);
 
       const switcherHtml = myProfiles.length > 1
-        ? `<div class="profile-switcher">${myProfiles.map((p, i) => `
-            <button type="button" class="profile-chip ${i === activeProfileIndex ? 'active' : ''}" onclick="selectProfile(${i})">
-              ${escapeHtml(p.Company || p.Role || p.FullName || `บัตรที่ ${i + 1}`)}
-            </button>
-          `).join('')}</div>`
+        ? `<div class="profile-switcher">${myProfiles.map((p, i) => {
+            const chipColor = getProfileColor(p, i);
+            return `
+              <button type="button" class="profile-chip ${i === activeProfileIndex ? 'active' : ''}"
+                style="background:${escapeHtml(chipColor.hex)}; color:${chipColor.ink}; ${i === activeProfileIndex ? `border-color:${chipColor.ink};` : ''}"
+                onclick="selectProfile(${i})">
+                ${escapeHtml(p.Company || p.Role || p.FullName || `บัตรที่ ${i + 1}`)}
+              </button>
+            `;
+          }).join('')}</div>`
         : '';
 
       const phoneClean = cleanPhone(current.Phone);
@@ -1054,6 +1084,7 @@
         `FN:${current.FullName || ''}`,
         `ORG:${current.Company || ''}`,
         `TITLE:${current.Role || ''}`,
+        current.Address ? `ADR:;;${current.Address};;;;` : '',
         phoneClean ? `TEL;TYPE=CELL:${phoneClean}` : '',
         current.Email ? `EMAIL:${current.Email}` : '',
         current.Links ? `URL:${current.Links}` : '',
@@ -1101,6 +1132,7 @@
       const text = [
         current.FullName,
         [current.Role, current.Company].filter(Boolean).join(' @ '),
+        current.Address ? `ที่อยู่: ${current.Address}` : '',
         current.Phone ? `โทร: ${cleanPhone(current.Phone)}` : '',
         current.Email ? `อีเมล: ${current.Email}` : '',
         current.Links ? `ลิงก์: ${current.Links}` : ''
