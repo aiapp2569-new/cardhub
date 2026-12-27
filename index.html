@@ -551,8 +551,14 @@
           <span>ดูสมุดนามบัตร</span>
         </button>
         <button type="button" class="shortcut-btn full" onclick="goTab('profile')">
-          <span style="font-size:1.4rem;">🪪</span>
-          <span>เปิดนามบัตรของฉัน (QR Code)</span>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="5" width="20" height="14" rx="2" ry="2"></rect>
+            <circle cx="8" cy="11" r="2"></circle>
+            <path d="M5.5 16a2.5 2.5 0 0 1 5 0"></path>
+            <line x1="14" y1="10" x2="19" y2="10"></line>
+            <line x1="14" y1="14" x2="18" y2="14"></line>
+          </svg>
+          <span>เปิดนามบัตรของฉัน</span>
         </button>
       </div>
     </div>
@@ -569,11 +575,12 @@
     <!-- แท็บ 3: เพิ่มนามบัตรใหม่ -->
     <div id="tab-add" class="tab-content">
       <div class="quick-bar">
-        <button type="button" class="btn-tool" id="scanQrBtn" onclick="toggleQrScanner()">
-          📷 สแกน QR
-        </button>
         <label class="btn-tool" style="margin:0;">
-          🖼️ ถ่าย/เลือกรูป
+          📷 ถ่ายรูปบัตร
+          <input type="file" id="cardCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleCardPhoto(event)" />
+        </label>
+        <label class="btn-tool" style="margin:0;">
+          🖼️ เลือกรูปจากเครื่อง
           <input type="file" id="cardPhotoInput" accept="image/*" style="display:none;" onchange="handleCardPhoto(event)" />
         </label>
         <label class="btn-tool" style="margin:0;">
@@ -582,6 +589,9 @@
         </label>
         <button type="button" class="btn-tool" onclick="pasteLinkFromClipboard()">
           📋 วางลิงก์
+        </button>
+        <button type="button" class="btn-tool" id="scanQrBtn" style="grid-column: 1 / -1;" onclick="toggleQrScanner()">
+          🔍 สแกน QR
         </button>
       </div>
 
@@ -598,19 +608,7 @@
       <div class="form-card">
         <form id="addCardForm" onsubmit="submitCard(event)">
           <div class="form-group">
-            <label>ชื่อ-นามสกุล *</label>
-            <input type="text" name="FullName" required placeholder="เช่น สมชาย ใจดี" />
-          </div>
-          <div class="form-group">
-            <label>บริษัท / องค์กร</label>
-            <input type="text" name="Company" placeholder="เช่น ABC Tech Co., Ltd." />
-          </div>
-          <div class="form-group">
-            <label>ตำแหน่ง</label>
-            <input type="text" name="Role" placeholder="เช่น Product Manager" />
-          </div>
-          <div class="form-group">
-            <label>เบอร์โทรศัพท์ (ใส่ขีดได้ ระบบจะตัดให้อัตโนมัติ)</label>
+            <label>เบอร์โทรศัพท์</label>
             <input type="tel" name="Phone" placeholder="เช่น 081-234-5678" />
           </div>
           <div class="form-group">
@@ -735,6 +733,8 @@
     function clearCardPhoto() {
       selectedPhotoBase64 = '';
       document.getElementById('cardPhotoInput').value = '';
+      const camInput = document.getElementById('cardCameraInput');
+      if (camInput) camInput.value = '';
       document.getElementById('photoPreviewWrap').style.display = 'none';
       document.getElementById('photoPreview').src = '';
     }
@@ -1036,6 +1036,9 @@
 
       if (activeProfileIndex >= myProfiles.length) activeProfileIndex = 0;
       const current = myProfiles[activeProfileIndex];
+      const profileColor = current.CardColor
+        ? { hex: current.CardColor, ink: '#0f3a3f' }
+        : (CARD_COLORS[activeProfileIndex % CARD_COLORS.length] || CARD_COLORS[0]);
 
       const switcherHtml = myProfiles.length > 1
         ? `<div class="profile-switcher">${myProfiles.map((p, i) => `
@@ -1044,17 +1047,6 @@
             </button>
           `).join('')}</div>`
         : '';
-
-      const colorPickerHtml = `
-        <div style="display:flex; justify-content:center; gap:8px; margin:14px 0 6px;">
-          ${CARD_COLORS.map((c, idx) => `
-            <button type="button" class="swatch ${activeProfileColor.hex === c.hex ? 'active' : ''}"
-              style="background:${c.hex}; width:26px; height:26px;"
-              title="${c.name}"
-              onclick="selectProfileColor(${idx})"></button>
-          `).join('')}
-        </div>
-      `;
 
       const phoneClean = cleanPhone(current.Phone);
       const vcardText = [
@@ -1072,7 +1064,7 @@
 
       container.innerHTML = `
         ${switcherHtml}
-        <div class="profile-card" style="background:${activeProfileColor.hex}; color:${activeProfileColor.ink};">
+        <div class="profile-card" style="background:${escapeHtml(profileColor.hex)}; color:${profileColor.ink};">
           ${current.LogoURL ? `<img src="${escapeHtml(current.LogoURL)}" class="profile-logo" alt="Logo" onerror="this.style.display='none'">` : ''}
           <h2 style="margin:0 0 4px;">${escapeHtml(current.FullName)}</h2>
           <p style="margin:0; opacity:0.9;">${escapeHtml(current.Role || '')}</p>
@@ -1083,11 +1075,9 @@
           </div>
           <p style="margin:0; font-size:0.88rem; opacity:0.9;">สแกนเพื่อบันทึกรายชื่อติดต่อ</p>
 
-          <button class="btn-white" style="color:${activeProfileColor.ink};" onclick="downloadVCard()">บันทึกรายชื่อ (.vcf)</button>
-          <button class="btn-outline-white" style="color:${activeProfileColor.ink};" onclick="copyProfileInfo()">คัดลอกข้อมูลติดต่อส่งแชท</button>
+          <button class="btn-white" style="color:${profileColor.ink};" onclick="downloadVCard()">บันทึกรายชื่อ (.vcf)</button>
+          <button class="btn-outline-white" style="color:${profileColor.ink};" onclick="copyProfileInfo()">คัดลอกข้อมูลติดต่อส่งแชท</button>
         </div>
-        ${colorPickerHtml}
-        <p style="text-align:center; font-size:0.8rem; color:var(--muted); margin:0;">แตะวงกลมเพื่อเปลี่ยนสีนามบัตรของฉัน</p>
       `;
       window._currentVCard = vcardText;
     }
