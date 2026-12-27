@@ -4,119 +4,242 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CardHub - สมุดนามบัตรดิจิทัล</title>
+  <!-- ฟอนต์ไทยมีหัว Sarabun อ่านง่าย สบายตา -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <!-- ไอคอนนามบัตรบนแท็บเบราว์เซอร์ (Favicon) -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='12' width='56' height='40' rx='8' fill='%232563eb'/%3E%3Crect x='10' y='20' width='16' height='16' rx='4' fill='%23ffffff'/%3E%3Crect x='32' y='22' width='22' height='4' rx='2' fill='%23ffffff'/%3E%3Crect x='32' y='30' width='16' height='4' rx='2' fill='%2393c5fd'/%3E%3Crect x='10' y='42' width='44' height='3' rx='1.5' fill='%2360a5fa'/%3E%3C/svg%3E" />
-  <!-- ไลบรารีสำหรับสแกน QR Code ผ่านกล้องเว็บเบราว์เซอร์ -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='12' width='56' height='40' rx='8' fill='%2389D3D8'/%3E%3Crect x='10' y='20' width='16' height='16' rx='4' fill='%23ffffff'/%3E%3Crect x='32' y='22' width='22' height='4' rx='2' fill='%230f2d32'/%3E%3Crect x='32' y='30' width='16' height='4' rx='2' fill='%23ffffff'/%3E%3Crect x='10' y='42' width='44' height='3' rx='1.5' fill='%230f2d32'/%3E%3C/svg%3E" />
+  <!-- ไลบรารีสำหรับสแกน QR Code -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
-      --primary: #2563eb;
-      --primary-dark: #1d4ed8;
-      --bg: #f1f5f9;
+      /* Pantone 14-4812 TCX - Aqua Splash */
+      --aqua: #89D3D8;
+      --aqua-dark: #5FB5BC;
+      --aqua-ink: #0f3a3f;
+      --bg: #fdfaf5;         /* Warm Cream */
       --card-bg: #ffffff;
-      --text: #0f172a;
+      --text: #1e293b;
       --muted: #64748b;
-      --border: #e2e8f0;
-      --radius: 14px;
+      --border: #e5e0d8;
+      --radius: 16px;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 32px; }
 
-    header {
-      background: var(--primary);
-      color: #fff;
-      padding: 14px 16px 0;
-      text-align: center;
-      font-size: 1.1rem;
-      font-weight: 600;
+    * {
+      box-sizing: border-box;
+      font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 36px;
+    }
+
+    /* แถบบนสุด กว้างเท่ากล่องเนื้อหา (540px) และเป็นสี Pantone Aqua Splash ล้วน */
+    .header-wrap {
+      max-width: 540px;
+      margin: 12px auto 0;
+      padding: 0 12px;
       position: sticky;
       top: 0;
       z-index: 20;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
     }
-    .header-title { padding-bottom: 10px; }
 
-    /* Top Nav (ย้ายเมนูมาไว้ข้างบน) */
+    header {
+      background: var(--aqua);
+      color: var(--aqua-ink);
+      padding: 14px 12px 0;
+      text-align: center;
+      border-radius: 18px;
+      box-shadow: 0 4px 14px rgba(15, 58, 63, 0.12);
+    }
+
+    .header-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      padding-bottom: 10px;
+      letter-spacing: 0.3px;
+    }
+
     .top-nav {
       display: flex;
-      max-width: 540px;
-      margin: 0 auto;
+      gap: 4px;
     }
+
     .nav-btn {
       flex: 1;
       background: none;
       border: none;
       border-bottom: 3px solid transparent;
-      color: rgba(255, 255, 255, 0.78);
-      font-size: 0.9rem;
-      font-weight: 500;
+      color: rgba(15, 58, 63, 0.72);
+      font-size: 0.92rem;
+      font-weight: 600;
       padding: 10px 4px;
       cursor: pointer;
       transition: all 0.2s ease;
     }
+
     .nav-btn.active {
-      color: #fff;
+      color: var(--aqua-ink);
       font-weight: 700;
-      border-bottom-color: #fff;
+      border-bottom-color: var(--aqua-ink);
     }
 
-    .container { max-width: 540px; margin: 0 auto; padding: 16px; }
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 14px 12px 16px;
+    }
 
-    /* Search */
-    .search-box {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Home Tab (หน้าหลัก) */
+    .home-hero {
+      background: var(--aqua);
+      color: var(--aqua-ink);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(15, 58, 63, 0.08);
+    }
+
+    .home-hero h2 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .home-hero p {
+      margin: 0;
       font-size: 0.95rem;
-      margin-bottom: 14px;
-      outline: none;
-      background: #fff;
+      opacity: 0.9;
     }
-    .search-box:focus { border-color: var(--primary); }
 
-    /* Quick Import Bar */
-    .quick-bar {
+    .home-stats {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 14px;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
     }
-    .btn-tool {
-      background: #fff;
-      border: 1px dashed var(--primary);
-      color: var(--primary-dark);
-      padding: 10px 4px;
-      border-radius: 10px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.75);
+      border-radius: 12px;
+      padding: 12px;
       text-align: center;
     }
+
+    .stat-num {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--aqua-ink);
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: #335c61;
+      margin-top: 2px;
+    }
+
+    /* Search row with button */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .search-box {
+      flex: 1;
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      outline: none;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .search-box:focus {
+      border-color: var(--aqua-dark);
+    }
+
+    .btn-search {
+      padding: 0 18px;
+      background: var(--aqua);
+      color: var(--aqua-ink);
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .home-shortcuts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .shortcut-btn {
+      background: #fff;
+      border: 1.5px solid var(--aqua);
+      color: var(--aqua-ink);
+      border-radius: 14px;
+      padding: 16px 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 6px rgba(15, 58, 63, 0.04);
+    }
+
+    .shortcut-btn.full {
+      grid-column: 1 / -1;
+      background: #f2fbfc;
+    }
+
+    /* Quick Import Bar (2x2) */
+    .quick-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
     .btn-tool {
       background: #fff;
-      border: 1px dashed var(--primary);
-      color: var(--primary-dark);
-      padding: 11px 10px;
-      border-radius: 10px;
-      font-size: 0.88rem;
+      border: 1.5px dashed var(--aqua-dark);
+      color: var(--aqua-ink);
+      padding: 12px 10px;
+      border-radius: 12px;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
+      text-align: center;
     }
-    .btn-tool:active { background: #eff6ff; }
+
     #qr-reader {
       width: 100%;
-      border-radius: 12px;
+      border-radius: 14px;
       overflow: hidden;
       margin-bottom: 14px;
       border: 1px solid var(--border);
@@ -130,18 +253,27 @@
       border-radius: var(--radius);
       padding: 16px;
       margin-bottom: 12px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
       border: 1px solid var(--border);
+      border-left: 6px solid var(--aqua);
     }
-    .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-    .card-name { font-size: 1.1rem; font-weight: 700; margin: 0 0 2px; }
-    .card-role { font-size: 0.88rem; color: var(--muted); margin: 0; }
-    .card-company { font-size: 0.92rem; font-weight: 600; color: var(--primary); margin: 4px 0 0; }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .card-name { font-size: 1.12rem; font-weight: 700; margin: 0 0 2px; }
+    .card-role { font-size: 0.9rem; color: var(--muted); margin: 0; }
+    .card-company { font-size: 0.95rem; font-weight: 700; color: var(--aqua-ink); margin: 4px 0 0; }
+
     .source-badge {
       display: inline-block;
-      font-size: 0.7rem;
-      padding: 2px 6px;
-      border-radius: 6px;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
       background: #f1f5f9;
       color: #475569;
       margin-top: 6px;
@@ -149,19 +281,20 @@
 
     .logo-img {
       width: 48px; height: 48px;
-      border-radius: 10px;
+      border-radius: 12px;
       object-fit: contain;
       border: 1px solid var(--border);
       background: #fff;
       flex-shrink: 0;
     }
+
     .logo-fallback {
       width: 48px; height: 48px;
-      border-radius: 10px;
-      background: #dbeafe;
-      color: var(--primary-dark);
+      border-radius: 12px;
+      background: #e6f6f7;
+      color: var(--aqua-ink);
       display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 1.1rem;
+      font-weight: 700; font-size: 1.15rem;
       flex-shrink: 0;
     }
 
@@ -173,12 +306,13 @@
       padding-top: 12px;
       border-top: 1px solid var(--border);
     }
+
     .btn-action {
       display: inline-flex; align-items: center; gap: 4px;
       padding: 7px 12px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 500;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
       text-decoration: none;
       background: #f1f5f9;
       color: var(--text);
@@ -191,48 +325,103 @@
     .btn-action.vcf { background: #ede9fe; color: #5b21b6; }
     .btn-action.img { background: #fce7f3; color: #9d174d; }
 
-    /* Card Photo Preview */
+    .tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag { font-size: 0.78rem; background: #f1f5f9; color: #475569; padding: 3px 9px; border-radius: 999px; }
+    .notes { font-size: 0.86rem; color: var(--muted); margin: 8px 0 0; }
+
+    /* Form */
+    .form-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+      background: #fcfaf7;
+      color: var(--text);
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: #cbd5e1;
+      opacity: 0.8;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--aqua-dark);
+      background: #fff;
+    }
+
+    /* Photo Preview */
     .photo-preview-wrap {
-      margin-top: 8px;
+      margin-bottom: 14px;
       display: none;
       position: relative;
+      background: #fff;
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
     }
     .photo-preview {
       width: 100%;
-      max-height: 200px;
+      max-height: 220px;
       object-fit: cover;
       border-radius: 10px;
-      border: 1px solid var(--border);
+      display: block;
     }
     .btn-remove-photo {
       position: absolute;
-      top: 8px;
-      right: 8px;
-      background: rgba(15, 23, 42, 0.75);
+      top: 16px;
+      right: 16px;
+      background: rgba(15, 23, 42, 0.72);
       color: #fff;
       border: none;
       border-radius: 999px;
       padding: 4px 10px;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       cursor: pointer;
     }
 
-    .tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
-    .tag { font-size: 0.75rem; background: #e2e8f0; color: #334155; padding: 3px 8px; border-radius: 999px; }
-    .notes { font-size: 0.82rem; color: var(--muted); margin: 8px 0 0; }
-
-    /* Form */
-    .form-card { background: var(--card-bg); border-radius: var(--radius); padding: 16px; border: 1px solid var(--border); }
-    .form-group { margin-bottom: 12px; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
-    input, select, textarea {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 0.95rem; outline: none; background: #fff;
+    /* Color Swatches */
+    .color-swatches {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
     }
-    input:focus, textarea:focus { border-color: var(--primary); }
+    .swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .swatch.active {
+      border-color: var(--aqua-ink);
+      transform: scale(1.1);
+    }
+
     .btn-primary {
-      width: 100%; padding: 12px; background: var(--primary); color: #fff;
-      border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer;
+      width: 100%;
+      padding: 12px;
+      background: var(--aqua);
+      color: var(--aqua-ink);
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
     }
     .btn-primary:disabled { opacity: 0.6; }
 
@@ -252,23 +441,22 @@
       border: 1px solid var(--border);
       background: #fff;
       color: var(--text);
-      font-size: 0.85rem;
+      font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s ease;
     }
     .profile-chip.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
+      background: var(--aqua);
+      color: var(--aqua-ink);
+      border-color: var(--aqua);
     }
     .profile-card {
-      background: linear-gradient(135deg, #1e3a8a, #2563eb);
-      color: #fff;
+      background: var(--aqua);
+      color: var(--aqua-ink);
       border-radius: 18px;
       padding: 24px 20px;
       text-align: center;
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+      box-shadow: 0 8px 20px rgba(15, 58, 63, 0.12);
     }
     .profile-logo {
       width: 72px; height: 72px; border-radius: 14px; background: #fff;
@@ -281,24 +469,25 @@
     .qr-box img { width: 170px; height: 170px; display: block; }
     .btn-white {
       display: block; width: 100%; padding: 11px; margin-top: 10px;
-      background: #fff; color: var(--primary-dark); border: none;
-      border-radius: 10px; font-weight: 600; font-size: 0.95rem; cursor: pointer; text-decoration: none;
+      background: #fff; color: var(--aqua-ink); border: none;
+      border-radius: 10px; font-weight: 700; font-size: 0.95rem; cursor: pointer;
     }
     .btn-outline-white {
       display: block; width: 100%; padding: 10px; margin-top: 8px;
-      background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.35);
-      border-radius: 10px; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+      background: rgba(255,255,255,0.45); color: var(--aqua-ink);
+      border: 1px solid rgba(15,58,63,0.25);
+      border-radius: 10px; font-weight: 600; font-size: 0.92rem; cursor: pointer;
     }
 
-    .status-msg { text-align: center; color: var(--muted); padding: 24px 0; font-size: 0.9rem; }
+    .status-msg { text-align: center; color: var(--muted); padding: 24px 0; font-size: 0.92rem; }
 
-    /* Toast Notification */
+    /* Toast */
     .toast {
       position: fixed;
-      top: 104px;
+      top: 108px;
       left: 50%;
       transform: translateX(-50%);
-      background: #0f172a;
+      background: #0f3a3f;
       color: #fff;
       padding: 10px 18px;
       border-radius: 999px;
@@ -315,25 +504,69 @@
 </head>
 <body>
 
-  <header>
-    <div class="header-title">CardHub</div>
-    <!-- เมนูด้านบน -->
-    <nav class="top-nav">
-      <button class="nav-btn active" onclick="switchTab('list', this)">สมุดนามบัตร</button>
-      <button class="nav-btn" onclick="switchTab('add', this)">+ เพิ่มบัตร</button>
-      <button class="nav-btn" onclick="switchTab('profile', this)">นามบัตรของฉัน</button>
-    </nav>
-  </header>
+  <div class="header-wrap">
+    <header>
+      <div class="header-title">CardHub</div>
+      <nav class="top-nav">
+        <button class="nav-btn active" onclick="switchTab('home', this)">หน้าหลัก</button>
+        <button class="nav-btn" onclick="switchTab('list', this)">สมุดนามบัตร</button>
+        <button class="nav-btn" onclick="switchTab('add', this)">+ เพิ่มบัตร</button>
+        <button class="nav-btn" onclick="switchTab('profile', this)">นามบัตรของฉัน</button>
+      </nav>
+    </header>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <div class="container">
-    <!-- แท็บ 1: สมุดนามบัตร -->
-    <div id="tab-list" class="tab-content active">
-      <input type="text" id="searchInput" class="search-box" placeholder="ค้นหาชื่อ, บริษัท, ตำแหน่ง, เบอร์, แท็ก..." oninput="renderCards()" />
+    <!-- แท็บ 1: หน้าหลัก -->
+    <div id="tab-home" class="tab-content active">
+      <div class="home-hero">
+        <h2>สวัสดีครับ 👋</h2>
+        <p>จัดการนามบัตรทั้งหมดของคุณได้ในที่เดียว</p>
+        <div class="home-stats">
+          <div class="stat-box">
+            <div class="stat-num" id="statCardsCount">0</div>
+            <div class="stat-label">นามบัตรทั้งหมด</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="statProfilesCount">0</div>
+            <div class="stat-label">นามบัตรของฉัน</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="search-row">
+        <input type="text" id="homeSearchInput" class="search-box" placeholder="ค้นหาชื่อ, บริษัท, เบอร์โทร..." onkeydown="if(event.key==='Enter') runHomeSearch()" />
+        <button type="button" class="btn-search" onclick="runHomeSearch()">ค้นหา</button>
+      </div>
+
+      <div class="home-shortcuts">
+        <button type="button" class="shortcut-btn" onclick="goTab('add')">
+          <span style="font-size:1.4rem;">📷</span>
+          <span>เพิ่ม/สแกนนามบัตร</span>
+        </button>
+        <button type="button" class="shortcut-btn" onclick="goTab('list')">
+          <span style="font-size:1.4rem;">🗂️</span>
+          <span>ดูสมุดนามบัตร</span>
+        </button>
+        <button type="button" class="shortcut-btn full" onclick="goTab('profile')">
+          <span style="font-size:1.4rem;">🪪</span>
+          <span>เปิดนามบัตรของฉัน (QR Code)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- แท็บ 2: สมุดนามบัตร -->
+    <div id="tab-list" class="tab-content">
+      <div class="search-row">
+        <input type="text" id="searchInput" class="search-box" placeholder="ค้นหาชื่อ, บริษัท, ตำแหน่ง, เบอร์, แท็ก..." oninput="renderCards()" />
+        <button type="button" class="btn-search" onclick="renderCards()">ค้นหา</button>
+      </div>
       <div id="cardsContainer"><div class="status-msg">กำลังโหลดข้อมูล...</div></div>
     </div>
 
-    <!-- แท็บ 2: เพิ่มนามบัตรใหม่ (พร้อมสแกน QR, นำเข้า .vcf และวางลิงก์) -->
+    <!-- แท็บ 3: เพิ่มนามบัตรใหม่ -->
     <div id="tab-add" class="tab-content">
       <div class="quick-bar">
         <button type="button" class="btn-tool" id="scanQrBtn" onclick="toggleQrScanner()">
@@ -341,7 +574,7 @@
         </button>
         <label class="btn-tool" style="margin:0;">
           🖼️ ถ่าย/เลือกรูป
-          <input type="file" accept="image/*" style="display:none;" onchange="handleCardPhoto(event)" />
+          <input type="file" id="cardPhotoInput" accept="image/*" style="display:none;" onchange="handleCardPhoto(event)" />
         </label>
         <label class="btn-tool" style="margin:0;">
           📥 ไฟล์ .vcf
@@ -354,6 +587,13 @@
 
       <!-- พื้นที่กล้องสแกน QR -->
       <div id="qr-reader"></div>
+
+      <!-- ตัวอย่างรูปนามบัตร + ปุ่ม AI (แสดงเฉพาะเมื่อเลือกรูปแล้ว) -->
+      <div id="photoPreviewWrap" class="photo-preview-wrap">
+        <img id="photoPreview" class="photo-preview" alt="ตัวอย่างรูปนามบัตร" />
+        <button type="button" class="btn-remove-photo" onclick="clearCardPhoto()">ลบรูป</button>
+        <button type="button" id="ocrBtn" class="btn-primary" style="margin-top:8px; background:#7c3aed; color:#fff;" onclick="runOcrFromPhoto()">✨ อ่านข้อความจากรูป (AI ภาษาไทย)</button>
+      </div>
 
       <div class="form-card">
         <form id="addCardForm" onsubmit="submitCard(event)">
@@ -382,15 +622,6 @@
             <input type="url" name="LogoURL" placeholder="https://..." />
           </div>
           <div class="form-group">
-            <label>รูปถ่ายนามบัตรกระดาษ (เก็บเข้า Google Drive)</label>
-            <input type="file" id="cardPhotoInput" accept="image/*" onchange="handleCardPhoto(event)" />
-            <div id="photoPreviewWrap" class="photo-preview-wrap">
-              <img id="photoPreview" class="photo-preview" alt="ตัวอย่างรูปนามบัตร" />
-              <button type="button" class="btn-remove-photo" onclick="clearCardPhoto()">ลบรูป</button>
-              <button type="button" id="ocrBtn" class="btn-primary" style="margin-top:8px; background:#7c3aed;" onclick="runOcrFromPhoto()">✨ อ่านข้อความจากรูป (AI ภาษาไทย)</button>
-            </div>
-          </div>
-          <div class="form-group">
             <label>ที่มาของนามบัตร</label>
             <select name="SourceType">
               <option value="Paper">นามบัตรกระดาษ</option>
@@ -400,6 +631,11 @@
               <option value="Link">ลิงก์ / โซเชียล</option>
               <option value="Manual">พิมพ์เพิ่มเอง</option>
             </select>
+          </div>
+          <div class="form-group">
+            <label>สีแถบการ์ดนามบัตร</label>
+            <div class="color-swatches" id="cardColorSwatches"></div>
+            <input type="hidden" name="CardColor" id="cardColorInput" value="#89D3D8" />
           </div>
           <div class="form-group">
             <label>ลิงก์อื่นๆ (LINE, เว็บไซต์, Linktree)</label>
@@ -418,7 +654,7 @@
       </div>
     </div>
 
-    <!-- แท็บ 3: นามบัตรของฉัน -->
+    <!-- แท็บ 4: นามบัตรของฉัน -->
     <div id="tab-profile" class="tab-content">
       <div id="profileContainer"><div class="status-msg">กำลังโหลดข้อมูลโปรไฟล์...</div></div>
     </div>
@@ -428,19 +664,49 @@
     // >>> นำ Web App URL (/exec) ของคุณมาวางแทนที่ข้อความในเครื่องหมายคำพูด <<<
     const API_URL = 'https://script.google.com/macros/s/AKfycbwobMtQrcbXfG1M8yacGDdSjxhQcXYqu85LDCK8__5h_v9kb2mw-dqIkU9NDLlp12d3/exec';
 
+    // ชุดสีที่เข้ากับ Pantone 14-4812 TCX Aqua Splash
+    const CARD_COLORS = [
+      { name: 'Aqua Splash', hex: '#89D3D8', ink: '#0f3a3f' },
+      { name: 'Warm Coral', hex: '#F6A89E', ink: '#4a1d17' },
+      { name: 'Sunbeam Gold', hex: '#F4D58D', ink: '#4a3808' },
+      { name: 'Sky Breeze', hex: '#9EC5E8', ink: '#12324f' },
+      { name: 'Soft Rose', hex: '#EAB8C8', ink: '#4a1f2d' },
+      { name: 'Warm Lavender', hex: '#C7BCE6', ink: '#2c224a' }
+    ];
+
     let allCards = [];
     let myProfiles = [];
     let activeProfileIndex = 0;
+    let activeProfileColor = CARD_COLORS[0];
     let html5QrCode = null;
     let isScanning = false;
     let selectedPhotoBase64 = '';
     let selectedPhotoMime = 'image/jpeg';
 
-    // --- ฟังก์ชันย่อรูปและแปลงเป็น Base64 ก่อนส่งไปเก็บใน Google Drive ---
+    function initColorSwatches() {
+      const wrap = document.getElementById('cardColorSwatches');
+      wrap.innerHTML = CARD_COLORS.map((c, idx) => `
+        <button type="button" class="swatch ${idx === 0 ? 'active' : ''}"
+          style="background:${c.hex};"
+          title="${c.name}"
+          onclick="selectCardColor('${c.hex}', this)"></button>
+      `).join('');
+    }
+
+    function selectCardColor(hex, btn) {
+      document.getElementById('cardColorInput').value = hex;
+      document.querySelectorAll('#cardColorSwatches .swatch').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function selectProfileColor(idx) {
+      activeProfileColor = CARD_COLORS[idx] || CARD_COLORS[0];
+      renderProfile();
+    }
+
     function handleCardPhoto(event) {
       const file = event.target.files[0];
       if (!file) return;
-
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
@@ -450,8 +716,7 @@
           const canvas = document.createElement('canvas');
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
 
           const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
           selectedPhotoBase64 = dataUrl.split(',')[1];
@@ -474,7 +739,6 @@
       document.getElementById('photoPreview').src = '';
     }
 
-    // --- ฟังก์ชันส่งรูปให้ Gemini API ใน Code.gs อ่านข้อความภาษาไทย/อังกฤษ ---
     async function runOcrFromPhoto() {
       if (!selectedPhotoBase64) {
         showToast('กรุณาถ่ายรูปหรือเลือกรูปนามบัตรก่อน');
@@ -536,23 +800,32 @@
     }
 
     function switchTab(tabName, btn) {
-      // ปิดกล้องสแกนเมื่อเปลี่ยนแท็บ
       if (isScanning) stopQrScanner();
-
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
       document.getElementById('tab-' + tabName).classList.add('active');
-      btn.classList.add('active');
+      if (btn) btn.classList.add('active');
     }
 
-    // --- ฟังก์ชันแปลงข้อมูล vCard (.vcf) แล้วกรอกลงฟอร์มอัตโนมัติ ---
+    function goTab(tabName) {
+      const map = { home: 0, list: 1, add: 2, profile: 3 };
+      const btn = document.querySelectorAll('.nav-btn')[map[tabName]];
+      switchTab(tabName, btn);
+    }
+
+    function runHomeSearch() {
+      const q = document.getElementById('homeSearchInput').value.trim();
+      document.getElementById('searchInput').value = q;
+      renderCards();
+      goTab('list');
+    }
+
     function parseVCardAndFill(text, sourceType = 'vCard') {
       const form = document.getElementById('addCardForm');
       const getField = (regex) => {
         const match = text.match(regex);
         return match ? match[1].trim() : '';
       };
-
       const fn = getField(/^FN[^:]*:(.*)$/im);
       const org = getField(/^ORG[^:]*:(.*)$/im).replace(/;/g, ' ');
       const title = getField(/^TITLE[^:]*:(.*)$/im);
@@ -567,7 +840,6 @@
       if (email) form.Email.value = email;
       if (url) form.Links.value = url;
       form.SourceType.value = sourceType;
-
       showToast('ดึงข้อมูลเข้าฟอร์มเรียบร้อย กรุณาตรวจสอบก่อนบันทึก');
     }
 
@@ -582,14 +854,10 @@
       reader.readAsText(file);
     }
 
-    // --- ฟังก์ชันวางลิงก์จากคลิปบอร์ด (สำหรับลิงก์จาก NFC / แชท / Linktree) ---
     async function pasteLinkFromClipboard() {
       try {
         const text = (await navigator.clipboard.readText() || '').trim();
-        if (!text) {
-          showToast('คลิปบอร์ดว่างเปล่า');
-          return;
-        }
+        if (!text) return showToast('คลิปบอร์ดว่างเปล่า');
         const form = document.getElementById('addCardForm');
         if (/BEGIN:VCARD/i.test(text)) {
           parseVCardAndFill(text, 'NFC');
@@ -606,14 +874,12 @@
       }
     }
 
-    // --- ฟังก์ชันดาวน์โหลด .vcf ของนามบัตรแต่ละใบ ---
     function downloadCardVCard(index) {
       const c = allCards[index];
       if (!c) return;
       const phoneClean = cleanPhone(c.Phone);
       const vcardText = [
-        'BEGIN:VCARD',
-        'VERSION:3.0',
+        'BEGIN:VCARD', 'VERSION:3.0',
         `FN:${c.FullName || ''}`,
         `ORG:${c.Company || ''}`,
         `TITLE:${c.Role || ''}`,
@@ -633,25 +899,17 @@
       showToast(`ดาวน์โหลดรายชื่อ ${c.FullName || ''} แล้ว`);
     }
 
-    // --- ฟังก์ชันสแกน QR Code ---
     async function toggleQrScanner() {
-      if (isScanning) {
-        await stopQrScanner();
-      } else {
-        await startQrScanner();
-      }
+      if (isScanning) await stopQrScanner();
+      else await startQrScanner();
     }
 
     async function startQrScanner() {
       const readerEl = document.getElementById('qr-reader');
       const btn = document.getElementById('scanQrBtn');
       readerEl.style.display = 'block';
-      btn.textContent = '⏹ ปิดกล้องสแกน';
-
-      if (!html5QrCode) {
-        html5QrCode = new Html5Qrcode('qr-reader');
-      }
-
+      btn.textContent = '⏹ ปิดกล้อง';
+      if (!html5QrCode) html5QrCode = new Html5Qrcode('qr-reader');
       try {
         isScanning = true;
         await html5QrCode.start(
@@ -660,16 +918,15 @@
           (decodedText) => {
             stopQrScanner();
             const form = document.getElementById('addCardForm');
-            if (/BEGIN:VCARD/i.test(decodedText)) {
-              parseVCardAndFill(decodedText, 'QR');
-            } else if (/^https?:\/\//i.test(decodedText)) {
+            if (/BEGIN:VCARD/i.test(decodedText)) parseVCardAndFill(decodedText, 'QR');
+            else if (/^https?:\/\//i.test(decodedText)) {
               form.Links.value = decodedText;
               form.SourceType.value = 'QR';
-              showToast('สแกนลิงก์สำเร็จ! นำไปใส่ช่องลิงก์ให้แล้ว');
+              showToast('สแกนลิงก์สำเร็จ!');
             } else {
               form.Notes.value = (form.Notes.value ? form.Notes.value + '\n' : '') + decodedText;
               form.SourceType.value = 'QR';
-              showToast('สแกนข้อความสำเร็จ! นำไปใส่ช่องบันทึกช่วยจำแล้ว');
+              showToast('สแกนข้อความสำเร็จ!');
             }
           },
           () => {}
@@ -677,7 +934,7 @@
       } catch (err) {
         isScanning = false;
         readerEl.style.display = 'none';
-        btn.textContent = '📷 สแกน QR Code';
+        btn.textContent = '📷 สแกน QR';
         showToast('ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตสิทธิ์กล้อง');
       }
     }
@@ -690,10 +947,9 @@
       }
       isScanning = false;
       readerEl.style.display = 'none';
-      btn.textContent = '📷 สแกน QR Code';
+      btn.textContent = '📷 สแกน QR';
     }
 
-    // --- โหลดข้อมูลจาก Google Sheets ---
     async function loadData() {
       try {
         const res = await fetch(API_URL);
@@ -704,6 +960,10 @@
             ? data.myProfiles.filter(p => p && p.FullName)
             : (data.myProfile && data.myProfile.FullName ? [data.myProfile] : []);
           activeProfileIndex = 0;
+
+          document.getElementById('statCardsCount').textContent = allCards.length;
+          document.getElementById('statProfilesCount').textContent = myProfiles.length;
+
           renderCards();
           renderProfile();
         } else {
@@ -732,12 +992,13 @@
         const originalIndex = allCards.indexOf(c);
         const phoneClean = cleanPhone(c.Phone);
         const initial = (c.Company || c.FullName || '?').charAt(0).toUpperCase();
+        const accent = c.CardColor || CARD_COLORS[originalIndex % CARD_COLORS.length].hex;
         const logoHtml = c.LogoURL
           ? `<img src="${escapeHtml(c.LogoURL)}" class="logo-img" onerror="this.style.display='none'">`
-          : `<div class="logo-fallback">${escapeHtml(initial)}</div>`;
+          : `<div class="logo-fallback" style="background:${accent}33;">${escapeHtml(initial)}</div>`;
 
         return `
-          <div class="card-item">
+          <div class="card-item" style="border-left-color:${escapeHtml(accent)};">
             <div class="card-header">
               <div>
                 <h3 class="card-name">${escapeHtml(c.FullName)}</h3>
@@ -784,10 +1045,20 @@
           `).join('')}</div>`
         : '';
 
+      const colorPickerHtml = `
+        <div style="display:flex; justify-content:center; gap:8px; margin:14px 0 6px;">
+          ${CARD_COLORS.map((c, idx) => `
+            <button type="button" class="swatch ${activeProfileColor.hex === c.hex ? 'active' : ''}"
+              style="background:${c.hex}; width:26px; height:26px;"
+              title="${c.name}"
+              onclick="selectProfileColor(${idx})"></button>
+          `).join('')}
+        </div>
+      `;
+
       const phoneClean = cleanPhone(current.Phone);
       const vcardText = [
-        'BEGIN:VCARD',
-        'VERSION:3.0',
+        'BEGIN:VCARD', 'VERSION:3.0',
         `FN:${current.FullName || ''}`,
         `ORG:${current.Company || ''}`,
         `TITLE:${current.Role || ''}`,
@@ -801,20 +1072,22 @@
 
       container.innerHTML = `
         ${switcherHtml}
-        <div class="profile-card">
+        <div class="profile-card" style="background:${activeProfileColor.hex}; color:${activeProfileColor.ink};">
           ${current.LogoURL ? `<img src="${escapeHtml(current.LogoURL)}" class="profile-logo" alt="Logo" onerror="this.style.display='none'">` : ''}
           <h2 style="margin:0 0 4px;">${escapeHtml(current.FullName)}</h2>
           <p style="margin:0; opacity:0.9;">${escapeHtml(current.Role || '')}</p>
-          <p style="margin:4px 0 0; font-weight:600;">${escapeHtml(current.Company || '')}</p>
+          <p style="margin:4px 0 0; font-weight:700;">${escapeHtml(current.Company || '')}</p>
 
           <div class="qr-box">
             <img src="${qrUrl}" alt="QR Code นามบัตร" />
           </div>
-          <p style="margin:0; font-size:0.85rem; opacity:0.85;">สแกนเพื่อบันทึกรายชื่อติดต่อ</p>
+          <p style="margin:0; font-size:0.88rem; opacity:0.9;">สแกนเพื่อบันทึกรายชื่อติดต่อ</p>
 
-          <button class="btn-white" onclick="downloadVCard()">บันทึกรายชื่อ (.vcf)</button>
-          <button class="btn-outline-white" onclick="copyProfileInfo()">คัดลอกข้อมูลติดต่อส่งแชท</button>
+          <button class="btn-white" style="color:${activeProfileColor.ink};" onclick="downloadVCard()">บันทึกรายชื่อ (.vcf)</button>
+          <button class="btn-outline-white" style="color:${activeProfileColor.ink};" onclick="copyProfileInfo()">คัดลอกข้อมูลติดต่อส่งแชท</button>
         </div>
+        ${colorPickerHtml}
+        <p style="text-align:center; font-size:0.8rem; color:var(--muted); margin:0;">แตะวงกลมเพื่อเปลี่ยนสีนามบัตรของฉัน</p>
       `;
       window._currentVCard = vcardText;
     }
@@ -842,7 +1115,6 @@
         current.Email ? `อีเมล: ${current.Email}` : '',
         current.Links ? `ลิงก์: ${current.Links}` : ''
       ].filter(Boolean).join('\n');
-
       try {
         await navigator.clipboard.writeText(text);
         showToast('คัดลอกข้อมูลติดต่อแล้ว!');
@@ -875,7 +1147,7 @@
         e.target.reset();
         clearCardPhoto();
         await loadData();
-        switchTab('list', document.querySelectorAll('.nav-btn')[0]);
+        goTab('list');
       } catch (err) {
         showToast('เกิดข้อผิดพลาดในการบันทึก');
       } finally {
@@ -884,6 +1156,7 @@
       }
     }
 
+    initColorSwatches();
     loadData();
   </script>
 </body>
