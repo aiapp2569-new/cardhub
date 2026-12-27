@@ -210,6 +210,31 @@
     .btn-primary:disabled { opacity: 0.6; }
 
     /* My Profile Card */
+    .profile-switcher {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      margin-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .profile-chip {
+      flex-shrink: 0;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .profile-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
     .profile-card {
       background: linear-gradient(135deg, #1e3a8a, #2563eb);
       color: #fff;
@@ -364,7 +389,8 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbwobMtQrcbXfG1M8yacGDdSjxhQcXYqu85LDCK8__5h_v9kb2mw-dqIkU9NDLlp12d3/exec';
 
     let allCards = [];
-    let myProfile = null;
+    let myProfiles = [];
+    let activeProfileIndex = 0;
     let html5QrCode = null;
     let isScanning = false;
 
@@ -551,7 +577,10 @@
         const data = await res.json();
         if (data.status === 'success') {
           allCards = data.cards || [];
-          myProfile = data.myProfile || null;
+          myProfiles = Array.isArray(data.myProfiles)
+            ? data.myProfiles.filter(p => p && p.FullName)
+            : (data.myProfile && data.myProfile.FullName ? [data.myProfile] : []);
+          activeProfileIndex = 0;
           renderCards();
           renderProfile();
         } else {
@@ -598,8 +627,8 @@
             <div class="card-actions">
               ${phoneClean ? `<a class="btn-action call" href="tel:${phoneClean}">โทร ${escapeHtml(phoneClean)}</a>` : ''}
               ${c.Email ? `<a class="btn-action mail" href="mailto:${escapeHtml(c.Email)}">ส่งอีเมล</a>` : ''}
-              ${c.Links ? `<a class="btn-action link" href="${escapeHtml(c.Links)}" target="_blank">เปิดลิงก์</a>` : ''}
-              <button type="button" class="btn-action vcf" onclick="downloadCardVCard(${originalIndex})">เซฟ .vcf</button>
+              ${c.Links ? `<a class="btn-action link" href="${escapeHtml(c.Links)}" target="_blank" rel="noopener">เปิดลิงก์</a>` : ''}
+              <button type="button" class="btn-action vcf" onclick="downloadCardVCard(${originalIndex})">บันทึก .vcf</button>
             </div>
             ${c.Tags ? `<div class="tags">${escapeHtml(c.Tags).split(/[\s,]+/).filter(Boolean).map(t => `<span class="tag">${t}</span>`).join('')}</div>` : ''}
             ${c.Notes ? `<p class="notes">${escapeHtml(c.Notes)}</p>` : ''}
@@ -608,34 +637,51 @@
       }).join('');
     }
 
+    function selectProfile(index) {
+      activeProfileIndex = index;
+      renderProfile();
+    }
+
     function renderProfile() {
       const container = document.getElementById('profileContainer');
-      if (!myProfile || !myProfile.FullName) {
-        container.innerHTML = '<div class="status-msg">กรุณากรอกข้อมูลของคุณในแท็บ <b>MyProfile</b> (แถวที่ 2) ใน Google Sheets เพื่อสร้างนามบัตรของฉัน</div>';
+      if (!myProfiles.length) {
+        container.innerHTML = '<div class="status-msg">กรุณากรอกข้อมูลของคุณในแท็บ <b>MyProfile</b> (แถวที่ 2 เป็นต้นไป) ใน Google Sheets เพื่อสร้างนามบัตรของฉัน</div>';
         return;
       }
 
-      const phoneClean = cleanPhone(myProfile.Phone);
+      if (activeProfileIndex >= myProfiles.length) activeProfileIndex = 0;
+      const current = myProfiles[activeProfileIndex];
+
+      const switcherHtml = myProfiles.length > 1
+        ? `<div class="profile-switcher">${myProfiles.map((p, i) => `
+            <button type="button" class="profile-chip ${i === activeProfileIndex ? 'active' : ''}" onclick="selectProfile(${i})">
+              ${escapeHtml(p.Company || p.Role || p.FullName || `บัตรที่ ${i + 1}`)}
+            </button>
+          `).join('')}</div>`
+        : '';
+
+      const phoneClean = cleanPhone(current.Phone);
       const vcardText = [
         'BEGIN:VCARD',
         'VERSION:3.0',
-        `FN:${myProfile.FullName || ''}`,
-        `ORG:${myProfile.Company || ''}`,
-        `TITLE:${myProfile.Role || ''}`,
+        `FN:${current.FullName || ''}`,
+        `ORG:${current.Company || ''}`,
+        `TITLE:${current.Role || ''}`,
         phoneClean ? `TEL;TYPE=CELL:${phoneClean}` : '',
-        myProfile.Email ? `EMAIL:${myProfile.Email}` : '',
-        myProfile.Links ? `URL:${myProfile.Links}` : '',
+        current.Email ? `EMAIL:${current.Email}` : '',
+        current.Links ? `URL:${current.Links}` : '',
         'END:VCARD'
       ].filter(Boolean).join('\n');
 
       const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(vcardText)}`;
 
       container.innerHTML = `
+        ${switcherHtml}
         <div class="profile-card">
-          ${myProfile.LogoURL ? `<img src="${escapeHtml(myProfile.LogoURL)}" class="profile-logo" alt="Logo">` : ''}
-          <h2 style="margin:0 0 4px;">${escapeHtml(myProfile.FullName)}</h2>
-          <p style="margin:0; opacity:0.9;">${escapeHtml(myProfile.Role || '')}</p>
-          <p style="margin:4px 0 0; font-weight:600;">${escapeHtml(myProfile.Company || '')}</p>
+          ${current.LogoURL ? `<img src="${escapeHtml(current.LogoURL)}" class="profile-logo" alt="Logo" onerror="this.style.display='none'">` : ''}
+          <h2 style="margin:0 0 4px;">${escapeHtml(current.FullName)}</h2>
+          <p style="margin:0; opacity:0.9;">${escapeHtml(current.Role || '')}</p>
+          <p style="margin:4px 0 0; font-weight:600;">${escapeHtml(current.Company || '')}</p>
 
           <div class="qr-box">
             <img src="${qrUrl}" alt="QR Code นามบัตร" />
@@ -650,25 +696,27 @@
     }
 
     function downloadVCard() {
-      if (!window._currentVCard) return;
+      const current = myProfiles[activeProfileIndex];
+      if (!window._currentVCard || !current) return;
       const blob = new Blob([window._currentVCard], { type: 'text/vcard;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${(myProfile.FullName || 'contact').replace(/\s+/g, '_')}.vcf`;
+      a.download = `${(current.Company || current.FullName || 'contact').replace(/\s+/g, '_')}.vcf`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('กำลังดาวน์โหลดไฟล์ .vcf');
     }
 
     async function copyProfileInfo() {
-      if (!myProfile) return;
+      const current = myProfiles[activeProfileIndex];
+      if (!current) return;
       const text = [
-        myProfile.FullName,
-        [myProfile.Role, myProfile.Company].filter(Boolean).join(' @ '),
-        myProfile.Phone ? `โทร: ${cleanPhone(myProfile.Phone)}` : '',
-        myProfile.Email ? `อีเมล: ${myProfile.Email}` : '',
-        myProfile.Links ? `ลิงก์: ${myProfile.Links}` : ''
+        current.FullName,
+        [current.Role, current.Company].filter(Boolean).join(' @ '),
+        current.Phone ? `โทร: ${cleanPhone(current.Phone)}` : '',
+        current.Email ? `อีเมล: ${current.Email}` : '',
+        current.Links ? `ลิงก์: ${current.Links}` : ''
       ].filter(Boolean).join('\n');
 
       try {
