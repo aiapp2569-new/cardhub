@@ -80,17 +80,17 @@
     /* Quick Import Bar */
     .quick-bar {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
       margin-bottom: 14px;
     }
     .btn-tool {
       background: #fff;
       border: 1px dashed var(--primary);
       color: var(--primary-dark);
-      padding: 10px 6px;
+      padding: 10px 4px;
       border-radius: 10px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
       display: flex;
@@ -340,6 +340,10 @@
           📷 สแกน QR
         </button>
         <label class="btn-tool" style="margin:0;">
+          🖼️ ถ่าย/เลือกรูป
+          <input type="file" accept="image/*" style="display:none;" onchange="handleCardPhoto(event)" />
+        </label>
+        <label class="btn-tool" style="margin:0;">
           📥 ไฟล์ .vcf
           <input type="file" accept=".vcf,text/vcard" style="display:none;" onchange="handleVCardFile(event)" />
         </label>
@@ -379,7 +383,7 @@
           </div>
           <div class="form-group">
             <label>รูปถ่ายนามบัตรกระดาษ (เก็บเข้า Google Drive)</label>
-            <input type="file" id="cardPhotoInput" accept="image/*" capture="environment" onchange="handleCardPhoto(event)" />
+            <input type="file" id="cardPhotoInput" accept="image/*" onchange="handleCardPhoto(event)" />
             <div id="photoPreviewWrap" class="photo-preview-wrap">
               <img id="photoPreview" class="photo-preview" alt="ตัวอย่างรูปนามบัตร" />
               <button type="button" class="btn-remove-photo" onclick="clearCardPhoto()">ลบรูป</button>
