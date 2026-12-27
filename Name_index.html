@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Card Wallet - สมุดนามบัตรดิจิทัล</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px;
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .container { max-width: 540px; margin: 0 auto; padding: 16px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Search */
+    .search-box {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--primary); }
+
+    /* Card Item */
+    .card-item {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .card-name { font-size: 1.1rem; font-weight: 700; margin: 0 0 2px; }
+    .card-role { font-size: 0.88rem; color: var(--muted); margin: 0; }
+    .card-company { font-size: 0.92rem; font-weight: 600; color: var(--primary); margin: 4px 0 0; }
+
+    .logo-img {
+      width: 48px; height: 48px;
+      border-radius: 10px;
+      object-fit: contain;
+      border: 1px solid var(--border);
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .logo-fallback {
+      width: 48px; height: 48px;
+      border-radius: 10px;
+      background: #dbeafe;
+      color: var(--primary-dark);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .btn-action {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      text-decoration: none;
+      background: #f1f5f9;
+      color: var(--text);
+    }
+    .btn-action.call { background: #dcfce7; color: #166534; }
+    .btn-action.mail { background: #e0f2fe; color: #075985; }
+    .btn-action.link { background: #fef3c7; color: #92400e; }
+
+    .tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag { font-size: 0.75rem; background: #e2e8f0; color: #334155; padding: 3px 8px; border-radius: 999px; }
+    .notes { font-size: 0.82rem; color: var(--muted); margin: 8px 0 0; }
+
+    /* Form */
+    .form-card { background: var(--card-bg); border-radius: var(--radius); padding: 16px; border: 1px solid var(--border); }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.95rem; outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--primary); }
+    .btn-primary {
+      width: 100%; padding: 12px; background: var(--primary); color: #fff;
+      border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.6; }
+
+    /* My Profile Card */
+    .profile-card {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      border-radius: 18px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+    }
+    .profile-logo {
+      width: 72px; height: 72px; border-radius: 14px; background: #fff;
+      object-fit: contain; padding: 4px; margin: 0 auto 12px; display: block;
+    }
+    .qr-box {
+      background: #fff; padding: 12px; border-radius: 12px;
+      display: inline-block; margin: 16px 0;
+    }
+    .qr-box img { width: 170px; height: 170px; display: block; }
+    .btn-white {
+      display: block; width: 100%; padding: 11px; margin-top: 10px;
+      background: #fff; color: var(--primary-dark); border: none;
+      border-radius: 10px; font-weight: 600; font-size: 0.95rem; cursor: pointer; text-decoration: none;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 0;
+      z-index: 10;
+    }
+    .nav-btn {
+      background: none; border: none; font-size: 0.8rem; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--primary); font-weight: 600; }
+    .status-msg { text-align: center; color: var(--muted); padding: 24px 0; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+
+  <header>My Card Wallet</header>
+
+  <div class="container">
+    <!-- แท็บ 1: สมุดนามบัตร -->
+    <div id="tab-list" class="tab-content active">
+      <input type="text" id="searchInput" class="search-box" placeholder="ค้นหาชื่อ, บริษัท, ตำแหน่ง, แท็ก..." oninput="renderCards()" />
+      <div id="cardsContainer"><div class="status-msg">กำลังโหลดข้อมูล...</div></div>
+    </div>
+
+    <!-- แท็บ 2: เพิ่มนามบัตรใหม่ -->
+    <div id="tab-add" class="tab-content">
+      <div class="form-card">
+        <form id="addCardForm" onsubmit="submitCard(event)">
+          <div class="form-group">
+            <label>ชื่อ-นามสกุล *</label>
+            <input type="text" name="FullName" required placeholder="เช่น สมชาย ใจดี" />
+          </div>
+          <div class="form-group">
+            <label>บริษัท / องค์กร</label>
+            <input type="text" name="Company" placeholder="เช่น ABC Tech Co., Ltd." />
+          </div>
+          <div class="form-group">
+            <label>ตำแหน่ง</label>
+            <input type="text" name="Role" placeholder="เช่น Product Manager" />
+          </div>
+          <div class="form-group">
+            <label>เบอร์โทรศัพท์ (ใส่ขีดได้ ระบบจะตัดให้อัตโนมัติ)</label>
+            <input type="tel" name="Phone" placeholder="เช่น 081-234-5678" />
+          </div>
+          <div class="form-group">
+            <label>อีเมล</label>
+            <input type="email" name="Email" placeholder="เช่น name@company.com" />
+          </div>
+          <div class="form-group">
+            <label>ลิงก์โลโก้บริษัท (Logo URL - Google Drive หรือ GitHub)</label>
+            <input type="url" name="LogoURL" placeholder="https://..." />
+          </div>
+          <div class="form-group">
+            <label>ที่มาของนามบัตร</label>
+            <select name="SourceType">
+              <option value="Paper">นามบัตรกระดาษ</option>
+              <option value="QR">QR Code</option>
+              <option value="NFC">NFC</option>
+              <option value="Link">ลิงก์ / โซเชียล</option>
+              <option value="Manual">พิมพ์เพิ่มเอง</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>ลิงก์อื่นๆ (LINE, เว็บไซต์, Linktree)</label>
+            <input type="url" name="Links" placeholder="https://..." />
+          </div>
+          <div class="form-group">
+            <label>แท็ก (Tags)</label>
+            <input type="text" name="Tags" placeholder="เช่น #งานสัมมนา2026 #ลูกค้า" />
+          </div>
+          <div class="form-group">
+            <label>บันทึกช่วยจำ (Notes)</label>
+            <textarea name="Notes" rows="2" placeholder="เจอกันที่ไหน คุยเรื่องอะไรไว้"></textarea>
+          </div>
+          <button type="submit" id="submitBtn" class="btn-primary">บันทึกนามบัตร</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- แท็บ 3: นามบัตรของฉัน -->
+    <div id="tab-profile" class="tab-content">
+      <div id="profileContainer"><div class="status-msg">กำลังโหลดข้อมูลโปรไฟล์...</div></div>
+    </div>
+  </div>
+
+  <!-- เมนูด้านล่าง -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('list', this)"><span>สมุดนามบัตร</span></button>
+    <button class="nav-btn" onclick="switchTab('add', this)"><span>+ เพิ่มบัตร</span></button>
+    <button class="nav-btn" onclick="switchTab('profile', this)"><span>นามบัตรของฉัน</span></button>
+  </nav>
+
+  <script>
+    // >>> นำ Web App URL (/exec) ของคุณมาวางแทนที่ข้อความในเครื่องหมายคำพูด <<<
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwobMtQrcbXfG1M8yacGDdSjxhQcXYqu85LDCK8__5h_v9kb2mw-dqIkU9NDLlp12d3/exec';
+
+    let allCards = [];
+    let myProfile = null;
+
+    function cleanPhone(raw) {
+      return String(raw || '').replace(/[^\d+]/g, '');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[m]));
+    }
+
+    function switchTab(tabName, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    async function loadData() {
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        if (data.status === 'success') {
+          allCards = data.cards || [];
+          myProfile = data.myProfile || null;
+          renderCards();
+          renderProfile();
+        } else {
+          throw new Error(data.message);
+        }
+      } catch (err) {
+        document.getElementById('cardsContainer').innerHTML =
+          '<div class="status-msg">ไม่สามารถโหลดข้อมูลได้ กรุณาตรวจสอบ API_URL</div>';
+      }
+    }
+
+    function renderCards() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      const filtered = allCards.filter(c => {
+        const hay = `${c.FullName} ${c.Company} ${c.Role} ${c.Phone} ${c.Email} ${c.Tags} ${c.Notes}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      const container = document.getElementById('cardsContainer');
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="status-msg">ยังไม่มีรายการนามบัตร หรือไม่พบคำที่ค้นหา</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(c => {
+        const phoneClean = cleanPhone(c.Phone);
+        const initial = (c.Company || c.FullName || '?').charAt(0).toUpperCase();
+        const logoHtml = c.LogoURL
+          ? `<img src="${escapeHtml(c.LogoURL)}" class="logo-img" onerror="this.style.display='none'">`
+          : `<div class="logo-fallback">${escapeHtml(initial)}</div>`;
+
+        return `
+          <div class="card-item">
+            <div class="card-header">
+              <div>
+                <h3 class="card-name">${escapeHtml(c.FullName)}</h3>
+                ${c.Role ? `<p class="card-role">${escapeHtml(c.Role)}</p>` : ''}
+                ${c.Company ? `<p class="card-company">${escapeHtml(c.Company)}</p>` : ''}
+              </div>
+              ${logoHtml}
+            </div>
+            <div class="card-actions">
+              ${phoneClean ? `<a class="btn-action call" href="tel:${phoneClean}">โทร ${escapeHtml(phoneClean)}</a>` : ''}
+              ${c.Email ? `<a class="btn-action mail" href="mailto:${escapeHtml(c.Email)}">ส่งอีเมล</a>` : ''}
+              ${c.Links ? `<a class="btn-action link" href="${escapeHtml(c.Links)}" target="_blank">เปิดลิงก์</a>` : ''}
+            </div>
+            ${c.Tags ? `<div class="tags">${escapeHtml(c.Tags).split(/[\s,]+/).filter(Boolean).map(t => `<span class="tag">${t}</span>`).join('')}</div>` : ''}
+            ${c.Notes ? `<p class="notes">${escapeHtml(c.Notes)}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderProfile() {
+      const container = document.getElementById('profileContainer');
+      if (!myProfile || !myProfile.FullName) {
+        container.innerHTML = '<div class="status-msg">กรุณากรอกข้อมูลของคุณในแท็บ <b>MyProfile</b> (แถวที่ 2) ใน Google Sheets เพื่อสร้างนามบัตรของฉัน</div>';
+        return;
+      }
+
+      const phoneClean = cleanPhone(myProfile.Phone);
+      const vcardText = [
+        'BEGIN:VCARD',
+        'VERSION:3.0',
+        `FN:${myProfile.FullName || ''}`,
+        `ORG:${myProfile.Company || ''}`,
+        `TITLE:${myProfile.Role || ''}`,
+        phoneClean ? `TEL;TYPE=CELL:${phoneClean}` : '',
+        myProfile.Email ? `EMAIL:${myProfile.Email}` : '',
+        myProfile.Links ? `URL:${myProfile.Links}` : '',
+        'END:VCARD'
+      ].filter(Boolean).join('\n');
+
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(vcardText)}`;
+
+      container.innerHTML = `
+        <div class="profile-card">
+          ${myProfile.LogoURL ? `<img src="${escapeHtml(myProfile.LogoURL)}" class="profile-logo" alt="Logo">` : ''}
+          <h2 style="margin:0 0 4px;">${escapeHtml(myProfile.FullName)}</h2>
+          <p style="margin:0; opacity:0.9;">${escapeHtml(myProfile.Role || '')}</p>
+          <p style="margin:4px 0 0; font-weight:600;">${escapeHtml(myProfile.Company || '')}</p>
+
+          <div class="qr-box">
+            <img src="${qrUrl}" alt="QR Code นามบัตร" />
+          </div>
+          <p style="margin:0; font-size:0.85rem; opacity:0.85;">สแกนเพื่อบันทึกรายชื่อติดต่อ</p>
+
+          <button class="btn-white" onclick="downloadVCard()">บันทึกรายชื่อ (.vcf)</button>
+        </div>
+      `;
+      window._currentVCard = vcardText;
+    }
+
+    function downloadVCard() {
+      if (!window._currentVCard) return;
+      const blob = new Blob([window._currentVCard], { type: 'text/vcard;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(myProfile.FullName || 'contact').replace(/\s+/g, '_')}.vcf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function submitCard(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+
+      const formData = new FormData(e.target);
+      const payload = Object.fromEntries(formData.entries());
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        alert('บันทึกนามบัตรเรียบร้อยแล้ว!');
+        e.target.reset();
+        await loadData();
+        switchTab('list', document.querySelectorAll('.nav-btn')[0]);
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการบันทึก: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกนามบัตร';
+      }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
