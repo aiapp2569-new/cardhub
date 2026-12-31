@@ -235,35 +235,6 @@
       font-weight: 600;
     }
 
-    /* Filter Chips */
-    .filter-chips-wrap {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 8px;
-      margin-bottom: 10px;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .filter-chip {
-      flex-shrink: 0;
-      padding: 5px 11px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .filter-chip.active {
-      background: var(--aqua-ink);
-      color: #fff;
-      border-color: var(--aqua-ink);
-    }
-
     .home-shortcuts {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -796,8 +767,6 @@
         <span id="resultCount" class="result-count">0 ใบ</span>
       </div>
 
-      <div id="filterChipsWrap" class="filter-chips-wrap"></div>
-
       <div id="cardsContainer"><div class="status-msg">กำลังโหลดข้อมูล...</div></div>
     </div>
 
@@ -923,7 +892,6 @@
     let activeProfileIndex = 0;
     let activeQrMode = 'vcard'; // 'vcard' | 'line'
     let viewMode = 'compact'; // 'compact' | 'expanded'
-    let activeFilter = { type: 'all', value: '' };
     let expandedIds = new Set();
     let html5QrCode = null;
     let isScanning = false;
@@ -969,45 +937,11 @@
       renderCards();
     }
 
-    function renderFilterChips() {
-      const wrap = document.getElementById('filterChipsWrap');
-      const tagCounts = {};
-      const sourceCounts = {};
-      let phoneCount = 0;
-      let photoCount = 0;
-
-      allCards.forEach(c => {
-        if (cleanPhoneDigits(c.Phone)) phoneCount++;
-        if (c.ImageURL) photoCount++;
-        const src = String(c.SourceType || '').trim();
-        if (src) sourceCounts[src] = (sourceCounts[src] || 0) + 1;
-        String(c.Tags || '').split(/\s+/).filter(Boolean).forEach(t => {
-          tagCounts[t] = (tagCounts[t] || 0) + 1;
-        });
-      });
-
-      const chips = [
-        { type: 'all', value: '', label: `ทั้งหมด (${allCards.length})` },
-        { type: 'quick', value: 'phone', label: `📞 มีเบอร์ (${phoneCount})` },
-        { type: 'quick', value: 'photo', label: `🖼️ มีรูปบัตร (${photoCount})` }
-      ];
-
-      Object.keys(sourceCounts).forEach(src => {
-        chips.push({ type: 'source', value: src, label: `ที่มา: ${src} (${sourceCounts[src]})` });
-      });
-
-      Object.entries(tagCounts)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 8)
-        .forEach(([tag, count]) => {
-          const normalized = tag.startsWith('#') ? tag : '#' + tag;
-          chips.push({ type: 'tag', value: tag.toLowerCase(), label: `${normalized} (${count})` });
-        });
-
-      wrap.innerHTML = chips.map(ch => {
-        const isActive = activeFilter.type === ch.type && activeFilter.value === ch.value;
-        return `<button type="button" class="filter-chip ${isActive ? 'active' : ''}" onclick="setFilter('${escapeHtml(ch.type)}', '${escapeHtml(ch.value)}')">${escapeHtml(ch.label)}</button>`;
-      }).join('');
+    function searchByTag(tag) {
+      const input = document.getElementById('searchInput');
+      input.value = String(tag || '').trim();
+      renderCards();
+      input.focus();
     }
 
     function handleCardPhoto(event) {
@@ -1192,7 +1126,6 @@
         myProfiles = data.myProfiles || (data.myProfile ? [data.myProfile] : []);
         document.getElementById('statCardsCount').textContent = allCards.length;
         document.getElementById('statProfilesCount').textContent = myProfiles.length;
-        renderFilterChips();
         renderCards();
         renderProfile();
       } catch (err) {
@@ -1209,13 +1142,6 @@
       const sortBy = document.getElementById('sortSelect').value;
 
       let filtered = allCards.filter(c => {
-        if (activeFilter.type === 'quick' && activeFilter.value === 'phone' && !cleanPhoneDigits(c.Phone)) return false;
-        if (activeFilter.type === 'quick' && activeFilter.value === 'photo' && !c.ImageURL) return false;
-        if (activeFilter.type === 'source' && String(c.SourceType || '').trim() !== activeFilter.value) return false;
-        if (activeFilter.type === 'tag') {
-          const tags = String(c.Tags || '').toLowerCase().split(/\s+/).filter(Boolean);
-          if (!tags.includes(activeFilter.value)) return false;
-        }
         if (!q) return true;
         const hay = [
           c.FullName, c.Company, c.Address, c.Role, c.Phone, c.Email, c.Tags, c.Notes, c.SourceType
@@ -1245,7 +1171,7 @@
         const linkHref = formatLinkUrl(c.Links);
         const borderColor = escapeHtml(c.CardColor || '#89D3D8');
         const tagsHtml = (c.Tags || '').split(/\s+/).filter(Boolean)
-          .map(t => `<span class="tag" onclick="event.stopPropagation(); setFilter('tag', '${escapeHtml(t.toLowerCase())}')">${escapeHtml(t)}</span>`).join('');
+          .map(t => `<span class="tag" onclick="event.stopPropagation(); searchByTag('${escapeHtml(t)}')">${escapeHtml(t)}</span>`).join('');
 
         let rightMediaHtml = '';
         if (c.ImageURL) {
