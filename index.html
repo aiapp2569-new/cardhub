@@ -277,7 +277,8 @@
       border-radius: 999px;
       background: #f1f5f9;
       color: #475569;
-      margin-top: 6px;
+      margin-left: auto;
+      align-self: center;
     }
 
     .logo-img {
@@ -1011,7 +1012,6 @@
                 ${c.Role ? `<p class="card-role">${escapeHtml(c.Role)}</p>` : ''}
                 ${c.Company ? `<p class="card-company">${escapeHtml(c.Company)}</p>` : ''}
                 ${c.Address ? `<p class="card-address">📍 ${escapeHtml(c.Address)}</p>` : ''}
-                ${c.SourceType ? `<span class="source-badge">${escapeHtml(c.SourceType)}</span>` : ''}
               </div>
               ${rightMediaHtml}
             </div>
@@ -1022,6 +1022,7 @@
               ${c.Email ? `<a class="btn-action mail" href="mailto:${escapeHtml(c.Email)}">✉️ อีเมล</a>` : ''}
               ${linkHref ? `<a class="btn-action link" href="${escapeHtml(linkHref)}" target="_blank" rel="noopener">🔗 เปิดลิงก์</a>` : ''}
               <button type="button" class="btn-action vcf" onclick="downloadVcfByIndex(${idx})">💾 .vcf</button>
+              ${c.SourceType ? `<span class="source-badge">${escapeHtml(c.SourceType)}</span>` : ''}
             </div>
           </div>
         `;
