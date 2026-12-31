@@ -766,6 +766,312 @@
         const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'ocr',
+            ImageBase64: selectedPhotoBase64,
+            ImageMimeType: selectedPhotoMime
+          })
+        });
+        const result = await res.json();
+        if (result.status !== 'success' || !result.data) {
+          throw new Error(result.message || 'ไม่สามารถอ่านข้อความได้');
+        }
+        const d = result.data;
+        const form = document.getElementById('addCardForm');
+        if (d.FullName) form.FullName.value = d.FullName;
+        if (d.Company) form.Company.value = d.Company;
+        if (d.Address) form.Address.value = d.Address;
+        if (d.Role) form.Role.value = d.Role;
+        if (d.Phone) form.Phone.value = d.Phone;
+        if (d.Email) form.Email.value = d.Email;
+        if (d.Links) form.Links.value = d.Links;
+        if (d.Notes) form.Notes.value = d.Notes;
+        showToast('อ่านข้อความจากรูปเรียบร้อยแล้ว!');
+      } catch (err) {
+        showToast('อ่านข้อความไม่สำเร็จ: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ อ่านข้อความจากรูป (AI ภาษาไทย)';
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    function goTab(tabName) {
+      const btns = document.querySelectorAll('.nav-btn');
+      const map = { home: 0, list: 1, add: 2, profile: 3 };
+      const idx = map[tabName];
+      if (idx !== undefined && btns[idx]) {
+        switchTab(tabName, btns[idx]);
+      }
+    }
+
+    function switchTab(tabName, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (tabName !== 'add' && isScanning) {
+        stopQrScanner();
+      }
+    }
+
+    function runHomeSearch() {
+      const q = document.getElementById('homeSearchInput').value.trim();
+      document.getElementById('searchInput').value = q;
+      goTab('list');
+      renderCards();
+    }
+
+    function formatLinkUrl(url) {
+      if (!url) return '';
+      const trimmed = String(url).trim();
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return 'https://' + trimmed;
+    }
+
+    function cleanPhoneDigits(raw) {
+      return String(raw || '').replace(/[^\d+]/g, '');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getInkColor(hex) {
+      const found = CARD_COLORS.find(c => c.hex.toLowerCase() === String(hex || '').toLowerCase());
+      return found ? found.ink : '#0f3a3f';
+    }
+
+    async function loadData() {
+      if (!API_URL || API_URL === 'PASTE_YOUR_WEB_APP_URL_HERE') {
+        document.getElementById('cardsContainer').innerHTML =
+          '<div class="status-msg">กรุณาใส่ Web App URL (/exec) ในไฟล์ index.html ก่อนใช้งาน</div>';
+        document.getElementById('profileContainer').innerHTML =
+          '<div class="status-msg">ยังไม่ได้เชื่อมต่อ API_URL</div>';
+        return;
+      }
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        if (data.status !== 'success') {
+          throw new Error(data.message || 'โหลดข้อมูลไม่สำเร็จ');
+        }
+        allCards = data.cards || [];
+        myProfiles = data.myProfiles || (data.myProfile ? [data.myProfile] : []);
+        document.getElementById('statCardsCount').textContent = allCards.length;
+        document.getElementById('statProfilesCount').textContent = myProfiles.length;
+        renderCards();
+        renderProfile();
+      } catch (err) {
+        document.getElementById('cardsContainer').innerHTML =
+          `<div class="status-msg">โหลดข้อมูลไม่สำเร็จ: ${escapeHtml(err.message)}</div>`;
+        document.getElementById('profileContainer').innerHTML =
+          `<div class="status-msg">โหลดโปรไฟล์ไม่สำเร็จ: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderCards() {
+      const container = document.getElementById('cardsContainer');
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const filtered = allCards.filter(c => {
+        if (!q) return true;
+        const hay = [
+          c.FullName, c.Company, c.Address, c.Role, c.Phone, c.Email, c.Tags, c.Notes, c.SourceType
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="status-msg">${allCards.length === 0 ? 'ยังไม่มีนามบัตรในสมุด กด "+ เพิ่มบัตร" เพื่อเริ่มเก็บได้เลย' : 'ไม่พบนามบัตรที่ตรงกับคำค้นหา'}</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((c, idx) => {
+        const name = escapeHtml(c.FullName || '-');
+        const initial = escapeHtml((c.FullName || '?').trim().charAt(0).toUpperCase());
+        const phone = String(c.Phone || '').replace(/^'/, '');
+        const telHref = cleanPhoneDigits(phone);
+        const linkHref = formatLinkUrl(c.Links);
+        const borderColor = escapeHtml(c.CardColor || '#89D3D8');
+        const tagsHtml = (c.Tags || '').split(/\s+/).filter(Boolean)
+          .map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
+
+        return `
+          <div class="card-item" style="border-left-color:${borderColor};">
+            <div class="card-header">
+              <div>
+                <h3 class="card-name">${name}</h3>
+                ${c.Role ? `<p class="card-role">${escapeHtml(c.Role)}</p>` : ''}
+                ${c.Company ? `<p class="card-company">${escapeHtml(c.Company)}</p>` : ''}
+                ${c.Address ? `<p class="card-address">📍 ${escapeHtml(c.Address)}</p>` : ''}
+                ${c.SourceType ? `<span class="source-badge">${escapeHtml(c.SourceType)}</span>` : ''}
+              </div>
+              ${c.LogoURL
+                ? `<img class="logo-img" src="${escapeHtml(c.LogoURL)}" alt="logo" onerror="this.style.display='none'" />`
+                : `<div class="logo-fallback">${initial}</div>`
+              }
+            </div>
+            ${c.Notes ? `<p class="notes">📝 ${escapeHtml(c.Notes)}</p>` : ''}
+            ${tagsHtml ? `<div class="tags">${tagsHtml}</div>` : ''}
+            <div class="card-actions">
+              ${telHref ? `<a class="btn-action call" href="tel:${escapeHtml(telHref)}">📞 โทร</a>` : ''}
+              ${c.Email ? `<a class="btn-action mail" href="mailto:${escapeHtml(c.Email)}">✉️ อีเมล</a>` : ''}
+              ${linkHref ? `<a class="btn-action link" href="${escapeHtml(linkHref)}" target="_blank" rel="noopener">🔗 เปิดลิงก์</a>` : ''}
+              ${c.ImageURL ? `<a class="btn-action img" href="${escapeHtml(c.ImageURL)}" target="_blank" rel="noopener">🖼️ ดูรูปบัตร</a>` : ''}
+              <button type="button" class="btn-action vcf" onclick="downloadVcfByIndex(${idx})">💾 .vcf</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function downloadVcf(person) {
+      const phone = String(person.Phone || '').replace(/^'/, '');
+      const lines = [
+        'BEGIN:VCARD',
+        'VERSION:3.0',
+        `FN:${person.FullName || ''}`,
+        `ORG:${person.Company || ''}`,
+        `TITLE:${person.Role || ''}`,
+        phone ? `TEL;TYPE=CELL:${phone}` : '',
+        person.Email ? `EMAIL:${person.Email}` : '',
+        person.Address ? `ADR:;;${String(person.Address).replace(/\n/g, ' ')};;;;` : '',
+        person.Links ? `URL:${formatLinkUrl(person.Links)}` : '',
+        person.Notes ? `NOTE:${String(person.Notes).replace(/\n/g, ' ')}` : '',
+        'END:VCARD'
+      ].filter(Boolean).join('\r\n');
+
+      const blob = new Blob([lines], { type: 'text/vcard;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(person.FullName || 'contact').replace(/\s+/g, '_')}.vcf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadVcfByIndex(idx) {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const filtered = allCards.filter(c => {
+        if (!q) return true;
+        return [c.FullName, c.Company, c.Address, c.Role, c.Phone, c.Email, c.Tags, c.Notes, c.SourceType]
+          .join(' ').toLowerCase().includes(q);
+      });
+      if (filtered[idx]) downloadVcf(filtered[idx]);
+    }
+
+    function renderProfile() {
+      const wrap = document.getElementById('profileContainer');
+      if (!myProfiles || myProfiles.length === 0) {
+        wrap.innerHTML = '<div class="status-msg">ยังไม่มีข้อมูลในแท็บ MyProfile ของ Google Sheets</div>';
+        return;
+      }
+      if (activeProfileIndex >= myProfiles.length) activeProfileIndex = 0;
+      const p = myProfiles[activeProfileIndex];
+      const bgColor = p.CardColor || '#89D3D8';
+      const inkColor = getInkColor(bgColor);
+      const phone = String(p.Phone || '').replace(/^'/, '');
+
+      const vcardText = [
+        'BEGIN:VCARD',
+        'VERSION:3.0',
+        `FN:${p.FullName || ''}`,
+        `ORG:${p.Company || ''}`,
+        `TITLE:${p.Role || ''}`,
+        phone ? `TEL:${phone}` : '',
+        p.Email ? `EMAIL:${p.Email}` : '',
+        p.Links ? `URL:${formatLinkUrl(p.Links)}` : '',
+        'END:VCARD'
+      ].filter(Boolean).join('\n');
+
+      const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(vcardText);
+
+      const switcherHtml = myProfiles.length > 1
+        ? `<div class="profile-switcher">
+            ${myProfiles.map((prof, idx) => `
+              <button type="button" class="profile-chip ${idx === activeProfileIndex ? 'active' : ''}"
+                style="background:${escapeHtml(prof.CardColor || '#89D3D8')}; color:${getInkColor(prof.CardColor || '#89D3D8')};"
+                onclick="selectProfile(${idx})">${escapeHtml(prof.Company || prof.FullName || 'บัตร ' + (idx + 1))}</button>
+            `).join('')}
+          </div>`
+        : '';
+
+      wrap.innerHTML = `
+        ${switcherHtml}
+        <div class="profile-card" style="background:${escapeHtml(bgColor)}; color:${inkColor};">
+          ${p.LogoURL ? `<img class="profile-logo" src="${escapeHtml(p.LogoURL)}" alt="logo" />` : ''}
+          <h2 style="margin:0 0 4px; font-size:1.35rem;">${escapeHtml(p.FullName || '')}</h2>
+          ${p.Role ? `<p style="margin:0; opacity:0.9;">${escapeHtml(p.Role)}</p>` : ''}
+          ${p.Company ? `<p style="margin:4px 0 0; font-weight:700;">${escapeHtml(p.Company)}</p>` : ''}
+          ${phone ? `<p style="margin:8px 0 0; font-size:0.95rem;">📞 ${escapeHtml(phone)}</p>` : ''}
+          ${p.Email ? `<p style="margin:2px 0 0; font-size:0.95rem;">✉️ ${escapeHtml(p.Email)}</p>` : ''}
+          ${p.Address ? `<p style="margin:4px 0 0; font-size:0.86rem; opacity:0.85;">📍 ${escapeHtml(p.Address)}</p>` : ''}
+          <div class="qr-box">
+            <img src="${qrUrl}" alt="QR Code นามบัตรของฉัน" />
+          </div>
+          <button type="button" class="btn-white" style="color:${inkColor};" onclick="downloadVcf(myProfiles[activeProfileIndex])">💾 บันทึกไฟล์ .vcf</button>
+          <button type="button" class="btn-outline-white" style="color:${inkColor};" onclick="copyProfileText()">📋 คัดลอกข้อมูลส่งแชท</button>
+        </div>
+      `;
+    }
+
+    function selectProfile(idx) {
+      activeProfileIndex = idx;
+      renderProfile();
+    }
+
+    function copyProfileText() {
+      const p = myProfiles[activeProfileIndex];
+      if (!p) return;
+      const phone = String(p.Phone || '').replace(/^'/, '');
+      const text = [
+        p.FullName,
+        p.Role,
+        p.Company,
+        phone ? `โทร: ${phone}` : '',
+        p.Email ? `อีเมล: ${p.Email}` : '',
+        p.Links ? `ลิงก์: ${formatLinkUrl(p.Links)}` : '',
+        p.Address ? `ที่อยู่: ${p.Address}` : ''
+      ].filter(Boolean).join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('คัดลอกข้อมูลนามบัตรเรียบร้อยแล้ว!');
+    }
+
+    async function submitCard(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+
+      const formData = new FormData(e.target);
+      const payload = Object.fromEntries(formData.entries());
+      if (selectedPhotoBase64) {
+        payload.ImageBase64 = selectedPhotoBase64;
+        payload.ImageMimeType = selectedPhotoMime;
+      }
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
         const result = await res.json();
@@ -782,6 +1088,98 @@
       } finally {
         btn.disabled = false;
         btn.textContent = 'บันทึกนามบัตร';
+      }
+    }
+
+    function handleVCardFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        parseVCardText(e.target.result);
+        document.getElementById('addCardForm').SourceType.value = 'vCard';
+        showToast('นำเข้าข้อมูลจากไฟล์ .vcf แล้ว');
+      };
+      reader.readAsText(file);
+    }
+
+    function parseVCardText(text) {
+      const form = document.getElementById('addCardForm');
+      const getVal = (re) => {
+        const m = String(text || '').match(re);
+        return m ? m[1].trim() : '';
+      };
+      const fn = getVal(/^FN[^:]*:(.*)$/im);
+      const org = getVal(/^ORG[^:]*:(.*)$/im);
+      const title = getVal(/^TITLE[^:]*:(.*)$/im);
+      const tel = getVal(/^TEL[^:]*:(.*)$/im);
+      const email = getVal(/^EMAIL[^:]*:(.*)$/im);
+      const url = getVal(/^URL[^:]*:(.*)$/im);
+      if (fn) form.FullName.value = fn;
+      if (org) form.Company.value = org.replace(/;/g, ' ');
+      if (title) form.Role.value = title;
+      if (tel) form.Phone.value = tel;
+      if (email) form.Email.value = email;
+      if (url) form.Links.value = url;
+    }
+
+    async function pasteLinkFromClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (!text) return showToast('ไม่พบข้อความในคลิปบอร์ด');
+        const form = document.getElementById('addCardForm');
+        form.Links.value = text.trim();
+        form.SourceType.value = 'Link';
+        showToast('วางลิงก์เรียบร้อยแล้ว');
+      } catch (err) {
+        showToast('ไม่สามารถอ่านคลิปบอร์ดได้ กรุณาวางในช่องลิงก์เอง');
+      }
+    }
+
+    function toggleQrScanner() {
+      if (isScanning) {
+        stopQrScanner();
+      } else {
+        startQrScanner();
+      }
+    }
+
+    function startQrScanner() {
+      const readerEl = document.getElementById('qr-reader');
+      readerEl.style.display = 'block';
+      document.getElementById('scanQrBtn').textContent = '⏹️ ปิดกล้องสแกน QR';
+      isScanning = true;
+
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode('qr-reader');
+      }
+      html5QrCode.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        (decodedText) => {
+          stopQrScanner();
+          if (/BEGIN:VCARD/i.test(decodedText)) {
+            parseVCardText(decodedText);
+          } else {
+            document.getElementById('addCardForm').Links.value = decodedText;
+          }
+          document.getElementById('addCardForm').SourceType.value = 'QR';
+          showToast('สแกน QR เรียบร้อยแล้ว!');
+        },
+        () => {}
+      ).catch(() => {
+        showToast('ไม่สามารถเปิดกล้องได้ กรุณาตรวจสอบสิทธิ์กล้อง');
+        stopQrScanner();
+      });
+    }
+
+    function stopQrScanner() {
+      const readerEl = document.getElementById('qr-reader');
+      readerEl.style.display = 'none';
+      document.getElementById('scanQrBtn').textContent = '🔍 สแกน QR';
+      isScanning = false;
+      if (html5QrCode) {
+        html5QrCode.stop().catch(() => {});
       }
     }
 
