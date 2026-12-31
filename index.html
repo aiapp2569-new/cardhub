@@ -466,11 +466,46 @@
       width: 72px; height: 72px; border-radius: 14px; background: #fff;
       object-fit: contain; padding: 4px; margin: 0 auto 12px; display: block;
     }
+    .qr-toggle-wrap {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.45);
+      border-radius: 999px;
+      padding: 3px;
+      margin-top: 14px;
+      gap: 4px;
+    }
+    .qr-toggle-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: inherit;
+      opacity: 0.78;
+      transition: all 0.15s ease;
+    }
+    .qr-toggle-btn.active {
+      background: #fff;
+      opacity: 1;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+    .qr-toggle-btn.line.active {
+      background: #06C755;
+      color: #fff;
+    }
     .qr-box {
       background: #fff; padding: 12px; border-radius: 12px;
-      display: inline-block; margin: 16px 0;
+      display: inline-block; margin: 12px 0 16px;
     }
-    .qr-box img { width: 170px; height: 170px; display: block; }
+    .qr-box img { width: 170px; height: 170px; display: block; object-fit: contain; }
+    .qr-caption {
+      font-size: 0.8rem;
+      color: #475569;
+      margin: 6px 0 0;
+      font-weight: 600;
+    }
     .btn-white {
       display: block; width: 100%; padding: 11px; margin-top: 10px;
       background: #fff; color: var(--aqua-ink); border: none;
@@ -481,6 +516,11 @@
       background: rgba(255,255,255,0.45); color: var(--aqua-ink);
       border: 1px solid rgba(15,58,63,0.25);
       border-radius: 10px; font-weight: 600; font-size: 0.92rem; cursor: pointer;
+    }
+    .btn-line-open {
+      display: block; width: 100%; padding: 10px; margin-top: 8px;
+      background: #06C755; color: #fff; text-decoration: none;
+      border: none; border-radius: 10px; font-weight: 700; font-size: 0.95rem;
     }
 
     .status-msg { text-align: center; color: var(--muted); padding: 24px 0; font-size: 0.92rem; }
@@ -680,7 +720,7 @@
 
   <script>
     // >>> นำ Web App URL (/exec) ของคุณมาวางแทนที่ข้อความในเครื่องหมายคำพูด <<<
-    const API_URL = 'https://script.google.com/macros/s/AKfycbwobMtQrcbXfG1M8yacGDdSjxhQcXYqu85LDCK8__5h_v9kb2mw-dqIkU9NDLlp12d3/exec';
+    const API_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
 
     // ชุดสีที่เข้ากับ Pantone 14-4812 TCX Aqua Splash
     const CARD_COLORS = [
@@ -695,6 +735,7 @@
     let allCards = [];
     let myProfiles = [];
     let activeProfileIndex = 0;
+    let activeQrMode = 'vcard'; // 'vcard' | 'line'
     let html5QrCode = null;
     let isScanning = false;
     let selectedPhotoBase64 = '';
@@ -836,6 +877,16 @@
       return 'https://' + trimmed;
     }
 
+    function normalizeDriveImg(url) {
+      if (!url) return '';
+      const str = String(url).trim();
+      const match = str.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        return 'https://drive.google.com/thumbnail?id=' + match[1] + '&sz=w400';
+      }
+      return str;
+    }
+
     function cleanPhoneDigits(raw) {
       return String(raw || '').replace(/[^\d+]/g, '');
     }
@@ -972,6 +1023,11 @@
       if (filtered[idx]) downloadVcf(filtered[idx]);
     }
 
+    function setQrMode(mode) {
+      activeQrMode = mode;
+      renderProfile();
+    }
+
     function renderProfile() {
       const wrap = document.getElementById('profileContainer');
       if (!myProfiles || myProfiles.length === 0) {
@@ -983,6 +1039,13 @@
       const bgColor = p.CardColor || '#89D3D8';
       const inkColor = getInkColor(bgColor);
       const phone = String(p.Phone || '').replace(/^'/, '');
+
+      // รองรับทั้งชื่อคอลัมน์ LineURL และ LineQR (เผื่อผู้ใช้ใส่เป็นลิงก์รูป QR หรือลิงก์แอดไลน์)
+      const rawLine = String(p.LineURL || p.LineQR || '').trim();
+      const hasLine = Boolean(rawLine);
+      if (!hasLine && activeQrMode === 'line') {
+        activeQrMode = 'vcard';
+      }
 
       const vcardText = [
         'BEGIN:VCARD',
@@ -996,7 +1059,25 @@
         'END:VCARD'
       ].filter(Boolean).join('\n');
 
-      const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(vcardText);
+      const vcardQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(vcardText);
+
+      // ถ้าระบุเป็นลิงก์ Google Drive หรือไฟล์รูป (.png/.jpg) ให้แสดงรูปนั้นโดยตรง ถ้าเป็นลิงก์แอดไลน์ (line.me) ให้เจน QR อัตโนมัติ
+      let lineQrImgUrl = '';
+      let lineOpenUrl = '';
+      if (hasLine) {
+        const isImage = /drive\.google\.com/i.test(rawLine) || /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(rawLine);
+        if (isImage) {
+          lineQrImgUrl = normalizeDriveImg(rawLine);
+        } else {
+          const lineLink = formatLinkUrl(rawLine);
+          lineOpenUrl = lineLink;
+          lineQrImgUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(lineLink);
+        }
+      }
+
+      const showLine = hasLine && activeQrMode === 'line';
+      const displayQrUrl = showLine ? lineQrImgUrl : vcardQrUrl;
+      const qrCaption = showLine ? 'สแกนเพื่อแอด LINE' : 'สแกนเพื่อบันทึกรายชื่อ (.vcf)';
 
       const switcherHtml = myProfiles.length > 1
         ? `<div class="profile-switcher">
@@ -1005,6 +1086,13 @@
                 style="background:${escapeHtml(prof.CardColor || '#89D3D8')}; color:${getInkColor(prof.CardColor || '#89D3D8')};"
                 onclick="selectProfile(${idx})">${escapeHtml(prof.Company || prof.FullName || 'บัตร ' + (idx + 1))}</button>
             `).join('')}
+          </div>`
+        : '';
+
+      const qrToggleHtml = hasLine
+        ? `<div class="qr-toggle-wrap">
+            <button type="button" class="qr-toggle-btn ${!showLine ? 'active' : ''}" onclick="setQrMode('vcard')">📇 QR นามบัตร</button>
+            <button type="button" class="qr-toggle-btn line ${showLine ? 'active' : ''}" onclick="setQrMode('line')">💬 QR LINE</button>
           </div>`
         : '';
 
@@ -1018,9 +1106,12 @@
           ${phone ? `<p style="margin:8px 0 0; font-size:0.95rem;">📞 ${escapeHtml(phone)}</p>` : ''}
           ${p.Email ? `<p style="margin:2px 0 0; font-size:0.95rem;">✉️ ${escapeHtml(p.Email)}</p>` : ''}
           ${p.Address ? `<p style="margin:4px 0 0; font-size:0.86rem; opacity:0.85;">📍 ${escapeHtml(p.Address)}</p>` : ''}
+          ${qrToggleHtml}
           <div class="qr-box">
-            <img src="${qrUrl}" alt="QR Code นามบัตรของฉัน" />
+            <img src="${escapeHtml(displayQrUrl)}" alt="${escapeHtml(qrCaption)}" />
+            <div class="qr-caption">${escapeHtml(qrCaption)}</div>
           </div>
+          ${showLine && lineOpenUrl ? `<a class="btn-line-open" href="${escapeHtml(lineOpenUrl)}" target="_blank" rel="noopener">💬 เปิดลิงก์แอด LINE</a>` : ''}
           <button type="button" class="btn-white" style="color:${inkColor};" onclick="downloadVcf(myProfiles[activeProfileIndex])">💾 บันทึกไฟล์ .vcf</button>
           <button type="button" class="btn-outline-white" style="color:${inkColor};" onclick="copyProfileText()">📋 คัดลอกข้อมูลส่งแชท</button>
         </div>
@@ -1029,6 +1120,7 @@
 
     function selectProfile(idx) {
       activeProfileIndex = idx;
+      activeQrMode = 'vcard';
       renderProfile();
     }
 
@@ -1042,6 +1134,7 @@
         p.Company,
         phone ? `โทร: ${phone}` : '',
         p.Email ? `อีเมล: ${p.Email}` : '',
+        p.LineURL ? `LINE: ${formatLinkUrl(p.LineURL)}` : '',
         p.Links ? `ลิงก์: ${formatLinkUrl(p.Links)}` : '',
         p.Address ? `ที่อยู่: ${p.Address}` : ''
       ].filter(Boolean).join('\n');
