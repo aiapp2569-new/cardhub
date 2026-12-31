@@ -155,7 +155,7 @@
     .search-row {
       display: flex;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
     .search-box {
@@ -184,6 +184,84 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+    }
+
+    /* List Toolbar: View mode + Sort + Count */
+    .list-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .view-toggle-btn {
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--aqua-ink);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .view-toggle-btn.active {
+      background: var(--aqua);
+      border-color: var(--aqua-dark);
+    }
+
+    .sort-select {
+      width: auto;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .result-count {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* Filter Chips */
+    .filter-chips-wrap {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .filter-chip {
+      flex-shrink: 0;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-chip.active {
+      background: var(--aqua-ink);
+      color: #fff;
+      border-color: var(--aqua-ink);
     }
 
     .home-shortcuts {
@@ -258,6 +336,74 @@
       border-left: 6px solid var(--aqua);
     }
 
+    /* Compact Row Mode */
+    .card-item.compact {
+      padding: 11px 14px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .compact-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .compact-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .compact-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .compact-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 2px 0 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .compact-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .compact-thumb {
+      width: 54px;
+      height: 36px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    .compact-chevron {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .compact-detail {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .card-item.compact.expanded .compact-detail {
+      display: block;
+    }
+
     .card-header {
       display: flex;
       justify-content: space-between;
@@ -316,16 +462,6 @@
       display: block;
     }
 
-    .logo-fallback {
-      width: 48px; height: 48px;
-      border-radius: 12px;
-      background: #e6f6f7;
-      color: var(--aqua-ink);
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 1.15rem;
-      flex-shrink: 0;
-    }
-
     .card-actions {
       display: flex;
       flex-wrap: wrap;
@@ -347,14 +483,10 @@
       border: none;
       cursor: pointer;
     }
-    .btn-action.call { background: #dcfce7; color: #166534; }
-    .btn-action.mail { background: #e0f2fe; color: #075985; }
-    .btn-action.link { background: #fef3c7; color: #92400e; }
     .btn-action.vcf { background: #ede9fe; color: #5b21b6; }
-    .btn-action.img { background: #fce7f3; color: #9d174d; }
 
     .tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
-    .tag { font-size: 0.78rem; background: #f1f5f9; color: #475569; padding: 3px 9px; border-radius: 999px; }
+    .tag { font-size: 0.78rem; background: #f1f5f9; color: #475569; padding: 3px 9px; border-radius: 999px; cursor: pointer; }
     .notes { font-size: 0.86rem; color: var(--muted); margin: 8px 0 0; }
 
     /* Form */
@@ -650,6 +782,22 @@
         <input type="text" id="searchInput" class="search-box" placeholder="ค้นหาชื่อ, บริษัท, ที่อยู่, ตำแหน่ง, เบอร์, แท็ก..." oninput="renderCards()" />
         <button type="button" class="btn-search" onclick="renderCards()">ค้นหา</button>
       </div>
+
+      <div class="list-toolbar">
+        <div class="toolbar-left">
+          <button type="button" id="btnCompactView" class="view-toggle-btn active" onclick="setViewMode('compact')">☰ แบบย่อ</button>
+          <button type="button" id="btnExpandedView" class="view-toggle-btn" onclick="setViewMode('expanded')">▢ การ์ดเต็ม</button>
+          <select id="sortSelect" class="sort-select" onchange="renderCards()">
+            <option value="newest">ล่าสุดก่อน</option>
+            <option value="name_asc">เรียง ก–ฮ / A–Z</option>
+            <option value="company_asc">เรียงตามบริษัท</option>
+          </select>
+        </div>
+        <span id="resultCount" class="result-count">0 ใบ</span>
+      </div>
+
+      <div id="filterChipsWrap" class="filter-chips-wrap"></div>
+
       <div id="cardsContainer"><div class="status-msg">กำลังโหลดข้อมูล...</div></div>
     </div>
 
@@ -770,9 +918,13 @@
     ];
 
     let allCards = [];
+    let currentFilteredCards = [];
     let myProfiles = [];
     let activeProfileIndex = 0;
     let activeQrMode = 'vcard'; // 'vcard' | 'line'
+    let viewMode = 'compact'; // 'compact' | 'expanded'
+    let activeFilter = { type: 'all', value: '' };
+    let expandedIds = new Set();
     let html5QrCode = null;
     let isScanning = false;
     let selectedPhotoBase64 = '';
@@ -792,6 +944,70 @@
       document.getElementById('cardColorInput').value = hex;
       document.querySelectorAll('#cardColorSwatches .swatch').forEach(el => el.classList.remove('active'));
       btn.classList.add('active');
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      document.getElementById('btnCompactView').classList.toggle('active', mode === 'compact');
+      document.getElementById('btnExpandedView').classList.toggle('active', mode === 'expanded');
+      renderCards();
+    }
+
+    function setFilter(type, value) {
+      if (activeFilter.type === type && activeFilter.value === value) {
+        activeFilter = { type: 'all', value: '' };
+      } else {
+        activeFilter = { type, value };
+      }
+      renderFilterChips();
+      renderCards();
+    }
+
+    function toggleExpandCard(key) {
+      if (expandedIds.has(key)) expandedIds.delete(key);
+      else expandedIds.add(key);
+      renderCards();
+    }
+
+    function renderFilterChips() {
+      const wrap = document.getElementById('filterChipsWrap');
+      const tagCounts = {};
+      const sourceCounts = {};
+      let phoneCount = 0;
+      let photoCount = 0;
+
+      allCards.forEach(c => {
+        if (cleanPhoneDigits(c.Phone)) phoneCount++;
+        if (c.ImageURL) photoCount++;
+        const src = String(c.SourceType || '').trim();
+        if (src) sourceCounts[src] = (sourceCounts[src] || 0) + 1;
+        String(c.Tags || '').split(/\s+/).filter(Boolean).forEach(t => {
+          tagCounts[t] = (tagCounts[t] || 0) + 1;
+        });
+      });
+
+      const chips = [
+        { type: 'all', value: '', label: `ทั้งหมด (${allCards.length})` },
+        { type: 'quick', value: 'phone', label: `📞 มีเบอร์ (${phoneCount})` },
+        { type: 'quick', value: 'photo', label: `🖼️ มีรูปบัตร (${photoCount})` }
+      ];
+
+      Object.keys(sourceCounts).forEach(src => {
+        chips.push({ type: 'source', value: src, label: `ที่มา: ${src} (${sourceCounts[src]})` });
+      });
+
+      Object.entries(tagCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .forEach(([tag, count]) => {
+          const normalized = tag.startsWith('#') ? tag : '#' + tag;
+          chips.push({ type: 'tag', value: tag.toLowerCase(), label: `${normalized} (${count})` });
+        });
+
+      wrap.innerHTML = chips.map(ch => {
+        const isActive = activeFilter.type === ch.type && activeFilter.value === ch.value;
+        return `<button type="button" class="filter-chip ${isActive ? 'active' : ''}" onclick="setFilter('${escapeHtml(ch.type)}', '${escapeHtml(ch.value)}')">${escapeHtml(ch.label)}</button>`;
+      }).join('');
     }
 
     function handleCardPhoto(event) {
@@ -976,6 +1192,7 @@
         myProfiles = data.myProfiles || (data.myProfile ? [data.myProfile] : []);
         document.getElementById('statCardsCount').textContent = allCards.length;
         document.getElementById('statProfilesCount').textContent = myProfiles.length;
+        renderFilterChips();
         renderCards();
         renderProfile();
       } catch (err) {
@@ -989,7 +1206,16 @@
     function renderCards() {
       const container = document.getElementById('cardsContainer');
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-      const filtered = allCards.filter(c => {
+      const sortBy = document.getElementById('sortSelect').value;
+
+      let filtered = allCards.filter(c => {
+        if (activeFilter.type === 'quick' && activeFilter.value === 'phone' && !cleanPhoneDigits(c.Phone)) return false;
+        if (activeFilter.type === 'quick' && activeFilter.value === 'photo' && !c.ImageURL) return false;
+        if (activeFilter.type === 'source' && String(c.SourceType || '').trim() !== activeFilter.value) return false;
+        if (activeFilter.type === 'tag') {
+          const tags = String(c.Tags || '').toLowerCase().split(/\s+/).filter(Boolean);
+          if (!tags.includes(activeFilter.value)) return false;
+        }
         if (!q) return true;
         const hay = [
           c.FullName, c.Company, c.Address, c.Role, c.Phone, c.Email, c.Tags, c.Notes, c.SourceType
@@ -997,27 +1223,72 @@
         return hay.includes(q);
       });
 
+      if (sortBy === 'name_asc') {
+        filtered = [...filtered].sort((a, b) => String(a.FullName || '').localeCompare(String(b.FullName || ''), 'th'));
+      } else if (sortBy === 'company_asc') {
+        filtered = [...filtered].sort((a, b) => String(a.Company || 'zzz').localeCompare(String(b.Company || 'zzz'), 'th'));
+      }
+
+      currentFilteredCards = filtered;
+      document.getElementById('resultCount').textContent = `${filtered.length} / ${allCards.length} ใบ`;
+
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="status-msg">${allCards.length === 0 ? 'ยังไม่มีนามบัตรในสมุด กด "+ เพิ่มบัตร" เพื่อเริ่มเก็บได้เลย' : 'ไม่พบนามบัตรที่ตรงกับคำค้นหา'}</div>`;
+        container.innerHTML = `<div class="status-msg">${allCards.length === 0 ? 'ยังไม่มีนามบัตรในสมุด กด "+ เพิ่มบัตร" เพื่อเริ่มเก็บได้เลย' : 'ไม่พบนามบัตรที่ตรงกับตัวกรองหรือคำค้นหา'}</div>`;
         return;
       }
 
       container.innerHTML = filtered.map((c, idx) => {
+        const key = String(c.ID || `${c.FullName}_${idx}`);
         const name = escapeHtml(c.FullName || '-');
-        const initial = escapeHtml((c.FullName || '?').trim().charAt(0).toUpperCase());
         const phone = String(c.Phone || '').replace(/^'/, '');
         const telHref = cleanPhoneDigits(phone);
         const linkHref = formatLinkUrl(c.Links);
         const borderColor = escapeHtml(c.CardColor || '#89D3D8');
         const tagsHtml = (c.Tags || '').split(/\s+/).filter(Boolean)
-          .map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
+          .map(t => `<span class="tag" onclick="event.stopPropagation(); setFilter('tag', '${escapeHtml(t.toLowerCase())}')">${escapeHtml(t)}</span>`).join('');
 
         let rightMediaHtml = '';
         if (c.ImageURL) {
           const thumbSrc = normalizeDriveImg(c.ImageURL);
-          rightMediaHtml = `<a href="${escapeHtml(c.ImageURL)}" target="_blank" rel="noopener" title="กดเพื่อดูรูปนามบัตรขนาดเต็ม"><img class="card-thumb-img" src="${escapeHtml(thumbSrc)}" alt="รูปนามบัตร" referrerpolicy="no-referrer" onerror="this.style.display='none'" /></a>`;
+          rightMediaHtml = `<a href="${escapeHtml(c.ImageURL)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="กดเพื่อดูรูปนามบัตรขนาดเต็ม"><img class="card-thumb-img" src="${escapeHtml(thumbSrc)}" alt="รูปนามบัตร" referrerpolicy="no-referrer" onerror="this.style.display='none'" /></a>`;
         } else if (c.LogoURL) {
           rightMediaHtml = `<img class="logo-img" src="${escapeHtml(c.LogoURL)}" alt="logo" onerror="this.style.display='none'" />`;
+        }
+
+        const detailBlock = `
+          ${c.Address ? `<p class="card-address">📍 ${escapeHtml(c.Address)}</p>` : ''}
+          <div class="card-contacts">
+            ${phone ? `<a href="tel:${escapeHtml(telHref)}" onclick="event.stopPropagation()">📞 ${escapeHtml(phone)}</a>` : ''}
+            ${c.Email ? `<a href="mailto:${escapeHtml(c.Email)}" onclick="event.stopPropagation()">✉️ ${escapeHtml(c.Email)}</a>` : ''}
+            ${linkHref ? `<a href="${escapeHtml(linkHref)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🔗 ${escapeHtml(c.Links)}</a>` : ''}
+          </div>
+          ${c.Notes ? `<p class="notes">📝 ${escapeHtml(c.Notes)}</p>` : ''}
+          ${tagsHtml ? `<div class="tags">${tagsHtml}</div>` : ''}
+          <div class="card-actions">
+            <button type="button" class="btn-action vcf" onclick="event.stopPropagation(); downloadVcfByIndex(${idx})">💾 .vcf</button>
+            ${c.SourceType ? `<span class="source-badge">${escapeHtml(c.SourceType)}</span>` : ''}
+          </div>
+        `;
+
+        if (viewMode === 'compact') {
+          const isExpanded = expandedIds.has(key);
+          const subLine = [c.Company, phone].filter(Boolean).join(' • ') || c.Role || '';
+          const thumbSrc = c.ImageURL ? normalizeDriveImg(c.ImageURL) : '';
+          return `
+            <div class="card-item compact ${isExpanded ? 'expanded' : ''}" style="border-left-color:${borderColor};" onclick="toggleExpandCard('${escapeHtml(key)}')">
+              <div class="compact-row">
+                <div class="compact-main">
+                  <p class="compact-title">${name}</p>
+                  <p class="compact-sub">${escapeHtml(subLine)}</p>
+                </div>
+                <div class="compact-right">
+                  ${thumbSrc ? `<img class="compact-thumb" src="${escapeHtml(thumbSrc)}" alt="รูปบัตร" referrerpolicy="no-referrer" onerror="this.style.display='none'" />` : ''}
+                  <span class="compact-chevron">${isExpanded ? '▲' : '▼'}</span>
+                </div>
+              </div>
+              <div class="compact-detail">${detailBlock}</div>
+            </div>
+          `;
         }
 
         return `
@@ -1073,13 +1344,7 @@
     }
 
     function downloadVcfByIndex(idx) {
-      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-      const filtered = allCards.filter(c => {
-        if (!q) return true;
-        return [c.FullName, c.Company, c.Address, c.Role, c.Phone, c.Email, c.Tags, c.Notes, c.SourceType]
-          .join(' ').toLowerCase().includes(q);
-      });
-      if (filtered[idx]) downloadVcf(filtered[idx]);
+      if (currentFilteredCards[idx]) downloadVcf(currentFilteredCards[idx]);
     }
 
     function setQrMode(mode) {
@@ -1099,7 +1364,6 @@
       const inkColor = getInkColor(bgColor);
       const phone = String(p.Phone || '').replace(/^'/, '');
 
-      // รองรับทั้งชื่อคอลัมน์ LineURL และ LineQR (เผื่อผู้ใช้ใส่เป็นลิงก์รูป QR หรือลิงก์แอดไลน์)
       const rawLine = String(p.LineURL || p.LineQR || '').trim();
       const hasLine = Boolean(rawLine);
       if (!hasLine && activeQrMode === 'line') {
@@ -1120,7 +1384,6 @@
 
       const vcardQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(vcardText);
 
-      // ถ้าระบุเป็นลิงก์ Google Drive หรือไฟล์รูป (.png/.jpg) ให้แสดงรูปนั้นโดยตรง ถ้าเป็นลิงก์แอดไลน์ (line.me) ให้เจน QR อัตโนมัติ
       let lineQrImgUrl = '';
       let lineOpenUrl = '';
       if (hasLine) {
@@ -1136,7 +1399,6 @@
 
       const showLine = hasLine && activeQrMode === 'line';
       const displayQrUrl = showLine ? lineQrImgUrl : vcardQrUrl;
-      const fallbackQrUrl = showLine ? getDriveFallbackImg(rawLine) : '';
       const qrCaption = showLine ? 'สแกนเพื่อแอด LINE' : 'สแกนเพื่อบันทึกรายชื่อ (.vcf)';
 
       const switcherHtml = myProfiles.length > 1
