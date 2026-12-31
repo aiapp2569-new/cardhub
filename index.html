@@ -902,9 +902,15 @@
       const str = String(url).trim();
       const match = str.match(/\/d\/([a-zA-Z0-9_-]+)/) || str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       if (match && match[1]) {
-        return 'https://drive.google.com/thumbnail?id=' + match[1] + '&sz=w600';
+        return 'https://drive.google.com/uc?export=view&id=' + match[1];
       }
       return str;
+    }
+
+    function getDriveId(url) {
+      if (!url) return '';
+      const match = String(url || '').trim().match(/\/d\/([a-zA-Z0-9_-]+)/) || String(url || '').trim().match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      return match && match[1] ? match[1] : '';
     }
 
     function cleanPhoneDigits(raw) {
@@ -1129,7 +1135,7 @@
           ${p.Address ? `<p style="margin:4px 0 0; font-size:0.86rem; opacity:0.85;">📍 ${escapeHtml(p.Address)}</p>` : ''}
           ${qrToggleHtml}
           <div class="qr-box">
-            <img src="${escapeHtml(displayQrUrl)}" alt="${escapeHtml(qrCaption)}" ${fallbackQrUrl && fallbackQrUrl !== displayQrUrl ? `onerror="if(!this.dataset.retried){this.dataset.retried='1';this.src='${escapeHtml(fallbackQrUrl)}';}"` : ''} />
+            <img src="${escapeHtml(displayQrUrl)}" alt="${escapeHtml(qrCaption)}" referrerpolicy="no-referrer" ${showLine && getDriveId(rawLine) ? `onerror="const id='${escapeHtml(getDriveId(rawLine))}'; if(!this.dataset.step){this.dataset.step='1';this.src='https://drive.google.com/thumbnail?id='+id+'&sz=w600';}else if(this.dataset.step==='1'){this.dataset.step='2';this.src='https://drive.google.com/uc?export=view&id='+id;}"` : ''} />
             <div class="qr-caption">${escapeHtml(qrCaption)}</div>
           </div>
           ${showLine && lineOpenUrl ? `<a class="btn-line-open" href="${escapeHtml(lineOpenUrl)}" target="_blank" rel="noopener">💬 เปิดลิงก์แอด LINE</a>` : ''}
