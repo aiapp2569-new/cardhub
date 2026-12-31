@@ -637,7 +637,7 @@
           </div>
           <div class="form-group">
             <label>ลิงก์โลโก้บริษัท (Logo URL)</label>
-            <input type="url" name="LogoURL" placeholder="https://..." />
+            <input type="text" name="LogoURL" placeholder="https://..." />
           </div>
           <div class="form-group">
             <label>ที่มาของนามบัตร</label>
@@ -657,7 +657,7 @@
           </div>
           <div class="form-group">
             <label>ลิงก์อื่นๆ (LINE, เว็บไซต์, Linktree)</label>
-            <input type="url" name="Links" placeholder="https://..." />
+            <input type="text" name="Links" placeholder="www.example.com หรือ https://..." />
           </div>
           <div class="form-group">
             <label>แท็ก (Tags)</label>
@@ -680,7 +680,7 @@
 
   <script>
     // >>> นำ Web App URL (/exec) ของคุณมาวางแทนที่ข้อความในเครื่องหมายคำพูด <<<
-    const API_URL = 'https://script.google.com/macros/s/AKfycbwobMtQrcbXfG1M8yacGDdSjxhQcXYqu85LDCK8__5h_v9kb2mw-dqIkU9NDLlp12d3/exec';
+    const API_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
 
     // ชุดสีที่เข้ากับ Pantone 14-4812 TCX Aqua Splash
     const CARD_COLORS = [
@@ -798,6 +798,14 @@
 
     function cleanPhone(raw) {
       return String(raw || '').replace(/[^\d+]/g, '');
+    }
+
+    // เติม https:// ให้อัตโนมัติถ้าลิงก์ขึ้นต้นด้วย www. หรือไม่มี http:// นำหน้า
+    function formatLinkUrl(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      if (/^https?:\/\//i.test(s)) return s;
+      return 'https://' + s;
     }
 
     function escapeHtml(str) {
@@ -1030,7 +1038,7 @@
             <div class="card-actions">
               ${phoneClean ? `<a class="btn-action call" href="tel:${phoneClean}">โทร ${escapeHtml(phoneClean)}</a>` : ''}
               ${c.Email ? `<a class="btn-action mail" href="mailto:${escapeHtml(c.Email)}">ส่งอีเมล</a>` : ''}
-              ${c.Links ? `<a class="btn-action link" href="${escapeHtml(c.Links)}" target="_blank" rel="noopener">เปิดลิงก์</a>` : ''}
+              ${c.Links ? `<a class="btn-action link" href="${escapeHtml(formatLinkUrl(c.Links))}" target="_blank" rel="noopener">เปิดลิงก์</a>` : ''}
               ${c.ImageURL ? `<a class="btn-action img" href="${escapeHtml(c.ImageURL)}" target="_blank" rel="noopener">ดูรูปบัตร</a>` : ''}
               <button type="button" class="btn-action vcf" onclick="downloadCardVCard(${originalIndex})">บันทึก .vcf</button>
             </div>
