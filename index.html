@@ -1021,7 +1021,6 @@
               ${telHref ? `<a class="btn-action call" href="tel:${escapeHtml(telHref)}">📞 โทร</a>` : ''}
               ${c.Email ? `<a class="btn-action mail" href="mailto:${escapeHtml(c.Email)}">✉️ อีเมล</a>` : ''}
               ${linkHref ? `<a class="btn-action link" href="${escapeHtml(linkHref)}" target="_blank" rel="noopener">🔗 เปิดลิงก์</a>` : ''}
-              ${c.ImageURL ? `<a class="btn-action img" href="${escapeHtml(c.ImageURL)}" target="_blank" rel="noopener">🖼️ ดูรูปบัตร</a>` : ''}
               <button type="button" class="btn-action vcf" onclick="downloadVcfByIndex(${idx})">💾 .vcf</button>
             </div>
           </div>
