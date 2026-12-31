@@ -289,6 +289,16 @@
       flex-shrink: 0;
     }
 
+    .card-thumb-img {
+      width: 84px; height: 54px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      flex-shrink: 0;
+      display: block;
+    }
+
     .logo-fallback {
       width: 48px; height: 48px;
       border-radius: 12px;
@@ -985,6 +995,14 @@
         const tagsHtml = (c.Tags || '').split(/\s+/).filter(Boolean)
           .map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
 
+        let rightMediaHtml = '';
+        if (c.ImageURL) {
+          const thumbSrc = normalizeDriveImg(c.ImageURL);
+          rightMediaHtml = `<a href="${escapeHtml(c.ImageURL)}" target="_blank" rel="noopener" title="กดเพื่อดูรูปนามบัตรขนาดเต็ม"><img class="card-thumb-img" src="${escapeHtml(thumbSrc)}" alt="รูปนามบัตร" referrerpolicy="no-referrer" onerror="this.style.display='none'" /></a>`;
+        } else if (c.LogoURL) {
+          rightMediaHtml = `<img class="logo-img" src="${escapeHtml(c.LogoURL)}" alt="logo" onerror="this.style.display='none'" />`;
+        }
+
         return `
           <div class="card-item" style="border-left-color:${borderColor};">
             <div class="card-header">
@@ -995,10 +1013,7 @@
                 ${c.Address ? `<p class="card-address">📍 ${escapeHtml(c.Address)}</p>` : ''}
                 ${c.SourceType ? `<span class="source-badge">${escapeHtml(c.SourceType)}</span>` : ''}
               </div>
-              ${c.LogoURL
-                ? `<img class="logo-img" src="${escapeHtml(c.LogoURL)}" alt="logo" onerror="this.style.display='none'" />`
-                : `<div class="logo-fallback">${initial}</div>`
-              }
+              ${rightMediaHtml}
             </div>
             ${c.Notes ? `<p class="notes">📝 ${escapeHtml(c.Notes)}</p>` : ''}
             ${tagsHtml ? `<div class="tags">${tagsHtml}</div>` : ''}
