@@ -467,11 +467,14 @@
       object-fit: contain; padding: 4px; margin: 0 auto 12px; display: block;
     }
     .qr-toggle-wrap {
-      display: inline-flex;
+      display: flex;
+      justify-content: center;
+      width: fit-content;
+      max-width: 100%;
       background: rgba(255, 255, 255, 0.45);
       border-radius: 999px;
       padding: 3px;
-      margin-top: 14px;
+      margin: 14px auto 0;
       gap: 4px;
     }
     .qr-toggle-btn {
@@ -496,8 +499,15 @@
       color: #fff;
     }
     .qr-box {
-      background: #fff; padding: 12px; border-radius: 12px;
-      display: inline-block; margin: 12px 0 16px;
+      background: #fff;
+      padding: 12px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: fit-content;
+      margin: 12px auto 16px;
+      box-shadow: 0 2px 10px rgba(15, 58, 63, 0.08);
     }
     .qr-box img { width: 170px; height: 170px; display: block; object-fit: contain; }
     .qr-caption {
@@ -880,9 +890,19 @@
     function normalizeDriveImg(url) {
       if (!url) return '';
       const str = String(url).trim();
-      const match = str.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      const match = str.match(/\/d\/([a-zA-Z0-9_-]+)/) || str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       if (match && match[1]) {
-        return 'https://drive.google.com/thumbnail?id=' + match[1] + '&sz=w400';
+        return 'https://lh3.googleusercontent.com/d/' + match[1] + '=w600';
+      }
+      return str;
+    }
+
+    function getDriveFallbackImg(url) {
+      if (!url) return '';
+      const str = String(url).trim();
+      const match = str.match(/\/d\/([a-zA-Z0-9_-]+)/) || str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        return 'https://drive.google.com/thumbnail?id=' + match[1] + '&sz=w600';
       }
       return str;
     }
@@ -1077,6 +1097,7 @@
 
       const showLine = hasLine && activeQrMode === 'line';
       const displayQrUrl = showLine ? lineQrImgUrl : vcardQrUrl;
+      const fallbackQrUrl = showLine ? getDriveFallbackImg(rawLine) : '';
       const qrCaption = showLine ? 'สแกนเพื่อแอด LINE' : 'สแกนเพื่อบันทึกรายชื่อ (.vcf)';
 
       const switcherHtml = myProfiles.length > 1
@@ -1108,7 +1129,7 @@
           ${p.Address ? `<p style="margin:4px 0 0; font-size:0.86rem; opacity:0.85;">📍 ${escapeHtml(p.Address)}</p>` : ''}
           ${qrToggleHtml}
           <div class="qr-box">
-            <img src="${escapeHtml(displayQrUrl)}" alt="${escapeHtml(qrCaption)}" />
+            <img src="${escapeHtml(displayQrUrl)}" alt="${escapeHtml(qrCaption)}" ${fallbackQrUrl && fallbackQrUrl !== displayQrUrl ? `onerror="if(!this.dataset.retried){this.dataset.retried='1';this.src='${escapeHtml(fallbackQrUrl)}';}"` : ''} />
             <div class="qr-caption">${escapeHtml(qrCaption)}</div>
           </div>
           ${showLine && lineOpenUrl ? `<a class="btn-line-open" href="${escapeHtml(lineOpenUrl)}" target="_blank" rel="noopener">💬 เปิดลิงก์แอด LINE</a>` : ''}
